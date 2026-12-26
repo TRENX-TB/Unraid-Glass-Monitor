@@ -6,7 +6,7 @@ app=${1:?APP_IMAGE} data=${2:?DATA_IMAGE}
 id=um-test-$$
 bad=0
 
-# shellcheck disable=SC2329 # the trap calls it
+# shellcheck disable=SC2317,SC2329 # called by the trap
 clean() {
   docker rm -f "$id" > /dev/null 2>&1 || true
   docker volume rm "$id-host" "$id-data" > /dev/null 2>&1 || true
