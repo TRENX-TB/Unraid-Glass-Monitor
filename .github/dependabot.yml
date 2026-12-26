@@ -18,7 +18,7 @@ updates:
     commit-message:
       prefix: deps
 
-  # the base image. "24-trixie-slim" follows Node 24 by itself; this offers the next major version
+  # the base image. "26-trixie-slim" follows Node 26 by itself; this offers the next major version
   - package-ecosystem: docker
     directory: /
     schedule:
