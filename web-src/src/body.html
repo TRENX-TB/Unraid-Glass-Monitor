@@ -1,0 +1,490 @@
+<!-- iOS 18+ haptics: tapping this hidden switch makes the Taptic Engine tick (no vibrate() on iPhone) -->
+<label id="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<script>
+/* before first paint: the Colourful theme and its last colours, so the page doesn't flash */
+(function () { try {
+  var d = document.documentElement, g = function (k, v) { return JSON.parse(localStorage.getItem(LG_KEY + 'ui.' + k) || JSON.stringify(v)); };
+  if (g('apptheme', '') === 'colourful') { d.classList.add('colourful'); var t = g('tint', null); if (t) for (var k in t) d.style.setProperty(k, t[k]); }
+} catch (e) {} })();
+/* the setup page: before the kit's own script, because the browser runs Back handlers in the order they were added */
+(function () {
+  var d = document.documentElement;
+  if (location.pathname === '/setup') d.classList.add('in-setup');
+  addEventListener('popstate', function (e) {
+    if (d.classList.contains('in-setup')) { e.stopImmediatePropagation(); dispatchEvent(new CustomEvent('wizardback', { detail: e.state })); }
+  });
+})();
+</script>
+<!-- ================================================================== HEADER: the pill picks what the whole app shows, one server or all of them -->
+<header id="app-header">
+  <div class="hdr">
+    <div class="hdr-left">
+      <button id="nav-back-btn" data-glm class="hidden glass glass-btn" aria-label="Back" onclick="handleBackNavigation()"><span data-icon="back"></span></button>
+      <label id="nav-status-pill" data-glm class="glass glass-btn srv-pill"><span class="dot idle" id="status-dot"></span><span id="status-text" class="truncate">Connecting…</span><span data-icon="updown" class="pill-chev" id="pill-chev"></span><select class="native-select" id="srv-sel" aria-label="Server"></select></label>
+    </div>
+    <h1 id="header-title" class="is-collapsed">Overview</h1>
+    <div id="header-ctrls" data-glm class="glass">
+      <button class="hbtn" onclick="cycleTheme()" aria-label="Theme: light, dark or colourful"><span data-icon="moon" id="hdr-theme-ic"></span></button>
+      <button class="hbtn" id="hdr-alerts" aria-label="Alerts"><span data-icon="bell"></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app-main">
+
+  <!-- ================================================================== OVERVIEW: all servers together, or the one picked in the header -->
+  <section id="screen-home" class="screen" data-tab="home" data-title="Overview">
+    <div class="title-row"><h2 class="large-title truncate" id="ov-title">Overview</h2><div class="title-acts"><button class="title-btn glass glass-btn" data-action="search" data-glm aria-label="Search"><span data-icon="search"></span></button><button id="home-edit" class="title-link">Edit</button></div></div>
+    <div class="card overflow-hidden iconed hidden" id="ov-demo"><div class="row static"><span class="row-lead grow"><span class="tile" style="--t:#ff9f0a"><span data-icon="star"></span></span><span class="row-text"><span class="row-label">Demo Mode</span><span class="row-sub">These servers are pretend. Yours are still watched</span></span></span><button class="tint-btn chip" data-demo-off>Turn Off</button></div></div>
+    <!-- CLIENT: all there is to see on one that hands its readings to the main one -->
+    <div id="ov-client" class="hidden stack-lg">
+      <p class="wiz-text">This one is a client: it hands this server’s readings to your main Unraid Monitor, which shows them.</p>
+      <div class="card overflow-hidden iconed" id="cl-state"></div>
+      <div>
+        <div class="section-label"><span>Connect It</span></div>
+        <div class="card overflow-hidden"><div class="row static"><span class="step">1</span><span class="grow">Open Unraid Monitor on your main server.</span></div><div class="row static"><span class="step">2</span><span class="grow">Go to Settings, Add a Server.</span></div><div class="row static"><span class="step">3</span><span class="grow">Type this address and this code.</span></div></div>
+      </div>
+      <div class="card overflow-hidden iconed">
+        <div class="row static"><span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="globe"></span></span><span class="row-label">Address</span></span><span class="row-value pick" id="cl-address"></span></div>
+        <button class="row" id="cl-code"><span class="row-lead grow"><span class="tile" style="--t:#5e5ce6"><span data-icon="key"></span></span><span class="row-text"><span class="row-label">Code</span><span class="row-sub mono wrap pick" id="cl-code-v">–</span></span></span><span data-icon="copy" class="chev"></span></button>
+      </div>
+      <div class="card overflow-hidden iconed">
+        <button class="row" data-open="update"><span class="row-lead"><span class="tile" style="--t:#30d158"><span data-icon="refresh"></span></span><span class="row-label">Software Update</span></span><span class="row-trail"><span class="row-value tnum" id="cl-version"></span><span data-icon="chev" class="chev"></span></span></button>
+        <button class="row" data-open="reset"><span class="row-lead"><span class="tile" style="--t:#ff453a"><span data-icon="refresh"></span></span><span class="row-text"><span class="row-label">Reset</span><span class="row-sub">Or make this one the main one</span></span></span><span data-icon="chev" class="chev"></span></button>
+      </div>
+    </div>
+    <div id="ov-first" class="hidden">
+      <div class="card hero"><span class="tile tile-lg" style="--t:#0a84ff"><span data-icon="server"></span></span><div class="hero-title mt-3">No Servers Yet</div><div class="hero-sub" id="ov-first-why">Add the first one to start watching it.</div></div>
+      <button class="tint-btn big-btn mt-3" data-open="addserver"><span data-icon="plus"></span>Add a Server</button>
+    </div>
+    <div id="home-grid">
+
+      <div data-card="servers" data-title="Servers" data-col="L">
+        <div class="section-label"><span id="ov-servers-t">Servers</span><button class="hidden" id="ov-all" data-scope="all">All Servers</button></div>
+        <div class="stack" id="ov-servers"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="attention" data-title="Needs Attention" data-col="L">
+        <div class="section-label"><span id="ov-attention-t">Needs Attention</span><button data-go="alerts">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-attention"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="history" data-title="History" data-col="R">
+        <div class="section-label"><span id="ov-hist-t">History</span><label class="sort-t"><span id="ov-range-t">Last Hour</span><span data-icon="updown"></span><select class="native-select" id="ov-range" aria-label="Time range"><option value="1h">Last Hour</option><option value="24h">Last 24 Hours</option><option value="7d">Last 7 Days</option><option value="30d">Last 30 Days</option></select></label></div>
+        <div class="card pad"><div class="seg" id="ov-metric" style="--n:4"><span class="seg-thumb"></span><button data-v="cpu">CPU</button><button data-v="mem">Memory</button><button data-v="temp">Temp</button><button data-v="net">Network</button></div>
+        <div class="chart" id="ov-chart" role="img" aria-label="History"></div></div>
+      </div>
+
+      <div data-nosearch data-card="temps" data-title="Temperatures" data-col="R">
+        <div class="section-label"><span id="ov-temps-t">Temperatures</span><button data-open="temps">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-temps"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="fans" data-title="Fans" data-col="R">
+        <div class="section-label"><span id="ov-fans-t">Fans</span><button data-open="temps">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-fans"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-card="speed" data-title="Speed Test" data-col="L">
+        <div class="section-label"><span>Speed Test</span></div>
+        <div class="card overflow-hidden iconed" id="ov-speed"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="storage" data-title="Storage" data-col="L">
+        <div class="section-label"><span id="ov-storage-t">Storage</span><button data-goto="storage">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-storage"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="docker" data-title="Docker" data-col="R">
+        <div class="section-label"><span id="ov-docker-t">Docker</span><button data-go="docker">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-docker"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="vms" data-title="Virtual Machines" data-col="R">
+        <div class="section-label"><span id="ov-vms-t">Virtual Machines</span><button data-go="vms">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-vms"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-nosearch data-card="next" data-title="Next Up" data-col="L">
+        <div class="section-label"><span id="ov-next-t">Next Up</span><button data-goto="activity">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-next"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-card="ups" data-title="UPS" data-col="L">
+        <div class="section-label"><span id="ov-ups-t">UPS</span></div>
+        <div class="card overflow-hidden iconed" id="ov-ups"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+      <div data-card="system" data-title="System" data-col="R">
+        <div class="section-label"><span id="ov-system-t">System</span><button class="hidden" id="ov-system-all" data-open="system">See All</button></div>
+        <div class="card overflow-hidden iconed" id="ov-system"></div>
+        <div class="sc-empty">Nothing to show here at the moment.</div>
+      </div>
+
+    </div>
+    <div class="edit-footer"><span class="hint">Drag ≡ to reorder · eye hides</span><button id="home-reset">Reset</button></div>
+  </section>
+
+  <!-- ================================================================== APPS: containers, VMs, services and the user's own checks -->
+  <section id="screen-apps" class="screen hidden" data-tab="apps" data-title="Apps">
+    <div class="title-row"><h2 class="large-title">Apps</h2><div class="title-acts"><button class="title-btn glass glass-btn" data-action="search" data-glm aria-label="Search"><span data-icon="search"></span></button></div></div>
+    <div class="narrow"><div class="seg" id="ap-seg" style="--n:3"><span class="seg-thumb"></span><button data-v="docker">Docker</button><button data-v="vms">VMs</button><button data-v="services">Services</button></div></div>
+    <div class="panel" id="ap-docker">
+      <div class="narrow chips" id="ap-filter"></div>
+      <div id="ap-docker-list"></div>
+    </div>
+    <div class="panel off" id="ap-vms"><div id="ap-vms-list"></div></div>
+    <div class="panel off" id="ap-services">
+      <div class="split-cols stack-lg">
+        <div class="stack-lg">
+          <div id="ap-checks-box">
+            <div class="section-label"><span>Your Checks</span></div>
+            <div class="card overflow-hidden iconed" id="ap-checks"></div>
+            <div class="section-foot">Any web page or port, asked once a minute. You’re told when it stops answering twice in a row.</div>
+          </div>
+          <div>
+            <div class="section-label"><span>Add a Check</span></div>
+            <form class="card overflow-hidden" id="ck-form" autocomplete="off">
+              <div class="row block"><input class="field" id="ck-name" placeholder="Name" maxlength="60"><div class="flex gap-2"><input class="field" id="ck-target" placeholder="tower.local:32400" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"><button class="tint-btn chip" type="submit">Add</button></div></div>
+            </form>
+            <div class="section-foot">A web address, or an address and port.</div>
+          </div>
+        </div>
+        <div class="stack-lg" id="ap-services-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== STORAGE -->
+  <section id="screen-storage" class="screen hidden" data-tab="storage" data-title="Storage">
+    <div class="title-row"><h2 class="large-title">Storage</h2><div class="title-acts"><button class="title-btn glass glass-btn" data-action="search" data-glm aria-label="Search"><span data-icon="search"></span></button></div></div>
+    <div id="st-list"></div>
+  </section>
+
+  <!-- ================================================================== ACTIVITY: schedules, alerts, Unraid's own notifications -->
+  <section id="screen-activity" class="screen hidden" data-tab="activity" data-title="Activity">
+    <div class="title-row"><h2 class="large-title">Activity</h2><div class="title-acts"><button class="title-btn glass glass-btn" data-action="search" data-glm aria-label="Search"><span data-icon="search"></span></button></div></div>
+    <div class="narrow stack-lg">
+      <div class="seg" id="ac-seg" style="--n:3"><span class="seg-thumb"></span><button data-v="schedules">Schedules</button><button data-v="alerts">Alerts</button><button data-v="notes">From Unraid</button></div>
+      <div class="panel stack-lg" id="ac-schedules"></div>
+      <div class="panel off stack-lg" id="ac-alerts"></div>
+      <div class="panel off stack-lg" id="ac-notes"></div>
+    </div>
+  </section>
+
+  <!-- ================================================================== SETTINGS -->
+  <section id="screen-settings" class="screen hidden" data-tab="settings" data-title="Settings">
+    <div class="title-row"><h2 class="large-title">Settings</h2><div class="title-acts"><button class="title-btn glass glass-btn" data-action="search" data-glm aria-label="Search"><span data-icon="search"></span></button></div></div>
+    <div class="split-cols stack-lg">
+      <div class="stack-lg">
+        <div>
+          <div class="section-label"><span>Servers</span></div>
+          <div class="card overflow-hidden iconed" id="se-servers"></div>
+          <button class="fill-btn big-btn mt-3" data-open="addserver" data-search="Add a Server" data-kw="connect new unraid"><span data-icon="plus"></span>Add a Server</button>
+        </div>
+        <div id="se-code-box">
+          <div class="section-label"><span>Show This Server Elsewhere</span></div>
+          <div class="card overflow-hidden iconed"><button class="row" id="se-code" data-kw="pair pairing token connect"><span class="row-lead"><span class="tile" style="--t:#5e5ce6"><span data-icon="key"></span></span><span class="row-text"><span class="row-label">Copy This Server’s Code</span><span class="row-sub" id="se-code-sub">For another main Unraid Monitor</span></span></span><span data-icon="copy" class="chev"></span></button></div>
+        </div>
+        <div>
+          <div class="section-label"><span>Alerts</span></div>
+          <div class="card overflow-hidden iconed">
+            <button class="row" data-open="rules" data-kw="notify limits temperature threshold"><span class="row-lead"><span class="tile" style="--t:#ff9f0a"><span data-icon="bell"></span></span><span class="row-label">What to Watch For</span></span><span data-icon="chev" class="chev"></span></button>
+            <button class="row" data-open="sending" data-kw="ntfy discord telegram webhook push phone"><span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="send"></span></span><span class="row-label">Where to Send Them</span></span><span class="row-trail"><span class="row-value" id="se-send"></span><span data-icon="chev" class="chev"></span></span></button>
+          </div>
+        </div>
+        <div>
+          <div class="section-label"><span>General</span></div>
+          <div class="card overflow-hidden iconed">
+            <div class="row block" data-kw="celsius fahrenheit degrees"><span class="row-lead"><span class="tile" style="--t:#ff375f"><span data-icon="thermo"></span></span><span class="row-label">Temperatures In</span></span><div class="seg" id="se-unit" style="--n:2"><span class="seg-thumb"></span><button data-v="C">Celsius</button><button data-v="F">Fahrenheit</button></div></div>
+            <div class="row static"><span class="row-lead"><span class="tile" style="--t:#8e8e93"><span data-icon="power"></span></span><span class="row-text"><span class="row-label">Start and Stop</span><span class="row-sub">Set in the container’s template on Unraid</span></span></span><span class="row-value" id="se-control">Off</span></div>
+            <button class="row" id="dm-row" data-kw="try pretend sample example"><span class="row-lead"><span class="tile" style="--t:#ff9f0a"><span data-icon="star"></span></span><span class="row-text"><span class="row-label">Demo Mode</span><span class="row-sub">Try it with pretend servers</span></span></span><span class="switch" role="switch" aria-checked="false" id="sw-demo"><span class="knob"></span></span></button>
+          </div>
+          <div class="section-foot">In Demo Mode your own servers stay watched, and their alerts are still sent.</div>
+        </div>
+        <div>
+          <div class="section-label"><span>Backup and Reset</span></div>
+          <div class="card overflow-hidden iconed">
+            <a class="row" id="bk-export" href="/api/backup" download data-kw="save copy move json"><span class="row-lead"><span class="tile" style="--t:#5e5ce6"><span data-icon="down"></span></span><span class="row-label">Export Backup</span></span><span data-icon="chev" class="chev"></span></a>
+            <label class="row" data-kw="restore load json"><span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="upload"></span></span><span class="row-text"><span class="row-label">Import Backup</span><span class="row-sub" id="bk-sub">Adds what isn’t here yet</span></span></span><span data-icon="chev" class="chev"></span><input class="native-select" id="bk-file" type="file" accept=".json,application/json" aria-label="Import Backup"></label>
+            <button class="row" data-open="reset" data-kw="erase delete setup again"><span class="row-lead"><span class="tile" style="--t:#ff453a"><span data-icon="refresh"></span></span><span class="row-label">Reset</span></span><span data-icon="chev" class="chev"></span></button>
+          </div>
+          <div class="section-foot">Holds names, choices, 30 days of history and the speed tests. Never codes, keys, passwords, addresses or your checks.</div>
+        </div>
+        <div>
+          <div class="section-label"><span>About</span></div>
+          <div class="card overflow-hidden iconed">
+            <button class="row" data-open="update" data-kw="version new release upgrade"><span class="row-lead"><span class="tile" style="--t:#30d158"><span data-icon="refresh"></span></span><span class="row-text"><span class="row-label">Software Update</span><span class="row-sub" id="up-sub">–</span></span></span><span class="row-trail"><span class="row-value tnum" id="se-version">–</span><span data-icon="chev" class="chev"></span></span></button>
+            <a class="row hidden" id="up-link" target="_blank" rel="noopener noreferrer" data-kw="source code issues bug"><span class="row-lead"><span class="tile" style="--t:#3a3a3c"><span data-icon="link"></span></span><span class="row-label">GitHub Repository</span></span><span data-icon="chev" class="chev"></span></a>
+          </div>
+          <p class="section-foot">Unraid® is a trademark of Lime Technology, Inc. This app isn’t affiliated with, endorsed or sponsored by it.</p>
+        </div>
+        <button class="fill-btn big-btn hidden" id="se-logout">Sign Out</button>
+      </div>
+      <div class="stack-lg">
+        <!-- APPEARANCE: the kit's own rows. Theme takes the place of Dark Mode -->
+        <div>
+          <div class="section-label"><span>Appearance</span></div>
+          <div class="card overflow-hidden iconed" id="appearance-card">
+            <div class="row block" data-kw="theme dark light colourful colorful mode">
+              <span class="row-lead"><span class="tile" style="--t:#3a3a3c"><span data-icon="moon"></span></span><span class="row-text"><span class="row-label">Theme</span><span class="row-sub">Colourful gives the whole app one colour</span></span></span>
+              <div id="seg-theme" class="seg" style="--n:3"><span class="seg-thumb"></span><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="colourful">Colourful</button></div>
+              <div id="colour-tone" class="hidden stack"><div><div class="row-sub tone-t">Colourful Style</div><div id="seg-ctone" class="seg" style="--n:2"><span class="seg-thumb"></span><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div><div data-kw="colour from server health heat"><div class="row-sub tone-t">Its Colour Comes From</div><div id="seg-cfrom" class="seg" style="--n:4"><span class="seg-thumb"></span><button data-v="server">Server</button><button data-v="health">Health</button><button data-v="heat">Heat</button><button data-v="accent">Accent</button></div><div class="ctl-note mt-2" id="cfrom-note"></div></div></div>
+            </div>
+            <div class="row block" data-kw="text font bigger smaller">
+              <span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="textsize"></span></span><span class="row-label">Display Size</span></span>
+              <div id="seg-size" class="seg" style="--n:3"><span class="seg-thumb"></span>
+                <button data-v="compact" onclick="setUiSize('compact')">Compact</button><button data-v="regular" onclick="setUiSize('regular')">Regular</button><button data-v="large" onclick="setUiSize('large')">Large</button>
+              </div>
+            </div>
+            <button class="row" onclick="toggleMonoIcons()" data-kw="grey monochrome"><span class="row-lead"><span class="tile" style="--t:#8e8e93"><span data-icon="grid"></span></span><span class="row-label">Monochrome Icons</span></span><span id="sw-mono" class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button>
+            <div class="row block" data-kw="colour color tint">
+              <span class="row-lead"><span class="tile"><span data-icon="palette"></span></span><span class="row-label">Accent Colour</span></span>
+              <div id="accent-picker" class="swatches" role="radiogroup"></div>
+            </div>
+            <div class="row block" data-kw="blur tint clear transparency">
+              <span class="row-lead"><span class="tile" style="--t:#30b0c7"><span data-icon="drop"></span></span><span class="row-label">Liquid Glass</span></span>
+              <div>
+                <div class="slider-row">
+                  <span data-icon="layers" class="ico"></span>
+                  <div class="slider-box"><input id="tint-range" class="slider" type="range" min="0" max="100" step="1" value="41" data-detents="0,50,100" data-snap="4" oninput="setGlassAmt(this.value)" aria-label="Glass: clear, blurred or tinted"><i class="tick"></i></div>
+                  <span data-icon="layersfill" class="ico"></span>
+                </div>
+                <div class="slider-ends"><span>Clear</span><span>Blur</span><span>Tinted</span></div>
+              </div>
+              <div class="ctl-note">Slide right for more blur. Past the middle the blur eases off as the glass is tinted for more contrast.</div>
+            </div>
+            <div class="row block" data-kw="webgl liquid performance classic battery">
+              <span class="row-lead"><span class="tile" style="--t:#30d158"><span data-icon="gauge"></span></span><span class="row-text"><span class="row-label">Glass Quality</span><span class="row-sub" id="perf-note">Classic blur</span></span></span>
+              <div id="seg-perf" class="seg" style="--n:4"><span class="seg-thumb"></span>
+                <button data-v="simple" onclick="setPerf('simple')">Classic</button><button data-v="low" onclick="setPerf('low')">Low</button><button data-v="medium" onclick="setPerf('medium')">Medium</button><button data-v="high" onclick="setPerf('high')">High</button>
+              </div>
+            </div>
+            <button class="row" onclick="toggleRefraction()" data-kw="lens bend fringe">
+              <span class="row-lead"><span class="tile" style="--t:#5e5ce6"><span data-icon="lens"></span></span><span class="row-text"><span class="row-label">Refraction</span><span class="row-sub">Lensing at the glass edges</span></span></span>
+              <span id="sw-refract" class="switch" role="switch" aria-checked="true"><span class="knob"></span></span>
+            </button>
+            <div class="row block" id="refract-amount">
+              <span class="row-sub">Amount</span>
+              <div class="slider-row"><span class="end">Less</span><input id="refract-range" class="slider" type="range" min="0" max="100" step="1" value="50" oninput="setRefraction(this.value)" aria-label="Refraction amount"><span class="end">More</span></div>
+              <span class="row-sub">Smoothness</span>
+              <div class="slider-row"><span class="end">Crisp</span><input id="smooth-range" class="slider" type="range" min="0" max="100" step="1" value="50" oninput="setSmoothness(this.value)" aria-label="Refraction smoothness"><span class="end">Soft</span></div>
+            </div>
+            <button class="row" onclick="toggleHaptics()" data-kw="vibrate vibration"><span class="row-lead"><span class="tile" style="--t:#ff375f"><span data-icon="hand"></span></span><span class="row-label">Haptics</span></span><span id="sw-haptics" class="switch" role="switch" aria-checked="true"><span class="knob"></span></span></button>
+            <button class="row" onclick="resetAppearance()"><span class="row-lead"><span class="tile" style="--t:#ff453a"><span data-icon="refresh"></span></span><span id="reset-label" class="row-label danger">Reset Appearance</span></span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== PUSHED SCREENS -->
+
+  <section class="screen sub hidden narrow" id="screen-container" data-title="Container">
+    <h2 class="large-title truncate" id="ct-title"></h2>
+    <div class="stack-lg"><div id="ct-top"></div><div id="ct-acts"></div>
+      <div class="card pad" id="ct-hist"><div class="card-head"><span class="card-cap">Last 24 Hours</span></div><div class="seg" id="ct-metric" style="--n:2"><span class="seg-thumb"></span><button data-v="cpu">CPU</button><button data-v="mem">Memory</button></div><div class="chart" id="ct-chart" role="img" aria-label="Container history"></div></div>
+      <div id="ct-info" class="stack-lg"></div>
+      <div><div class="section-label"><span>Log</span><button id="ct-log-new">Refresh</button></div><div class="card overflow-hidden"><div class="log mono" id="ct-log"></div></div></div></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-vm" data-title="Virtual Machine">
+    <h2 class="large-title truncate" id="vm-title"></h2>
+    <div class="stack-lg"><div id="vm-top"></div><div id="vm-acts"></div><div class="card pad" id="vm-hist"><div class="card-head"><span class="card-cap">CPU, Last 24 Hours</span></div><div class="chart" id="vm-chart" role="img" aria-label="CPU history"></div></div><div id="vm-info" class="stack-lg"></div></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-disk" data-title="Disk">
+    <h2 class="large-title truncate" id="dk-title"></h2>
+    <div class="stack-lg"><div id="dk-top"></div><div class="card pad" id="dk-hist"><div class="card-head"><span class="card-cap">Temperature</span><label class="card-link range-pick"><span id="dk-range-t">Last 24 Hours</span><span data-icon="updown" class="chev"></span><select class="native-select" id="dk-range" aria-label="Time range"><option value="24h">Last 24 Hours</option><option value="7d">Last 7 Days</option><option value="30d">Last 30 Days</option></select></label></div><div class="chart" id="dk-chart" role="img" aria-label="Temperature history"></div></div><div id="dk-info" class="stack-lg"></div></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-temps" data-title="Temperatures">
+    <h2 class="large-title">Temperatures</h2>
+    <div id="tp-list" class="stack-lg"></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-speed" data-title="Speed Test">
+    <h2 class="large-title">Speed Test</h2>
+    <div class="hidden" id="sp-none"><div class="card empty">This needs a server that runs this app. An API key isn’t enough.</div></div>
+    <div class="stack-lg" id="sp-main">
+      <div class="seg" id="sp-mode" style="--n:2"><span class="seg-thumb"></span><button data-v="speed">Speed</button><button data-v="bloat">Bufferbloat</button></div>
+      <div>
+        <div class="card pad sp-card"><canvas id="sp-dial" role="img" aria-label="Speed"></canvas><div class="sp-cells" id="sp-cells"></div></div>
+        <div class="card overflow-hidden iconed mt-3 hidden" id="sp-srv"><label class="row sp-srv"><span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="server"></span></span><span class="row-label">Test To</span></span><span class="row-trail"><span class="row-value" id="sp-srv-t"></span><span data-icon="updown" class="chev"></span></span><select class="native-select" id="sp-srv-sel" aria-label="Server"></select></label></div>
+        <button class="tint-btn big-btn mt-3" id="sp-go">Start Test</button>
+        <div class="section-foot" id="sp-hint"></div>
+      </div>
+      <div class="card pad hidden" id="sp-chart-box"><div class="card-head"><span class="card-cap">Delay During the Test, ms</span></div><div class="chart" id="sp-chart" role="img" aria-label="Delay during the test"></div></div>
+      <div class="hidden stack" id="sp-result"></div>
+      <div><div class="section-label"><span>This Device</span></div><form class="card form flex gap-2" id="sp-form" autocomplete="off"><input class="field" id="sp-name" maxlength="40" autocorrect="off" spellcheck="false" aria-label="Name of this device"><button class="tint-btn chip" type="submit">Save</button></form><div class="section-foot">A name for the list below, if you like.</div></div>
+      <div id="sp-log-box" class="hidden"><div class="section-label"><span>Tests</span><button id="sp-clear"><span class="row-label">Clear</span></button></div><div class="card overflow-hidden iconed" id="sp-log"></div></div>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-system" data-title="System Information">
+    <h2 class="large-title">System Information</h2>
+    <div class="row-sub sy-sub" id="sy-sub"></div>
+    <div class="stack-lg">
+      <div class="seg" id="sy-seg" style="--n:4"><span class="seg-thumb"></span><button data-v="summary">Summary</button><button data-v="memory">Memory</button><button data-v="devices">Devices</button><button data-v="processes">Processes</button></div>
+      <div class="stack-lg" id="sy-body"></div>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-job" data-title="Schedule">
+    <h2 class="large-title truncate" id="jb-title"></h2>
+    <div id="jb-body" class="stack-lg"></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-check" data-title="Check">
+    <h2 class="large-title truncate" id="ck-title"></h2>
+    <div class="stack-lg"><div id="ck-top"></div><div class="card pad"><div class="card-head"><span class="card-cap">Answer Time, Last 24 Hours</span></div><div class="chart" id="ck-chart" role="img" aria-label="Answer time"></div></div><div id="ck-info"></div><button class="fill-btn big-btn danger" id="ck-remove"><span class="row-label">Remove Check</span></button></div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-server" data-title="Server">
+    <h2 class="large-title truncate" id="sv-title"></h2>
+    <div class="stack-lg">
+      <div><div class="section-label"><span>Name</span></div><form class="card form flex gap-2" id="sv-form" autocomplete="off"><input class="field" id="sv-name" maxlength="60" autocorrect="off" spellcheck="false" aria-label="Name"><button class="tint-btn chip" type="submit">Save</button></form><div class="section-foot">Leave it empty to use the name set in Unraid.</div></div>
+      <div id="sv-tone-box"><div class="section-label"><span>Colour</span></div><div class="card pad"><div class="swatches eight" id="sv-tone" role="radiogroup" aria-label="Colour"></div></div><div class="section-foot">Its line in the charts, its tile, and the whole app while Colourful follows the server.</div></div>
+      <div class="card overflow-hidden iconed" id="sv-sys-box"><button class="row" id="sv-sys"><span class="row-lead"><span class="tile" style="--t:#8e8e93"><span data-icon="cpu"></span></span><span class="row-label">System Information</span></span><span data-icon="chev" class="chev"></span></button></div>
+      <div id="sv-info"></div>
+      <div class="flex gap-2" id="sv-order"><button class="fill-btn big-btn" id="sv-up">Move Up</button><button class="fill-btn big-btn" id="sv-down">Move Down</button></div>
+      <button class="fill-btn big-btn danger" id="sv-remove"><span class="row-label">Remove Server</span></button>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-addserver" data-title="Add a Server">
+    <h2 class="large-title">Add a Server</h2>
+    <div class="stack-lg">
+      <div class="seg" id="as-seg" style="--n:2"><span class="seg-thumb"></span><button data-v="peer">Unraid Monitor</button><button data-v="api">API Key</button></div>
+      <div id="as-peer"><div class="section-label"><span>Shows Everything</span></div><div class="card overflow-hidden"><div class="row static"><span class="step">1</span><span class="grow">On the other server, install this same app, open it and choose Client.</span></div><div class="row static"><span class="step">2</span><span class="grow">Its page then shows its address and its code.</span></div><div class="row static"><span class="step">3</span><span class="grow">Type them below.</span></div></div><div class="section-foot">A main one works too: its code is in its Settings. An older data container shows its code in its log.</div></div>
+      <div id="as-api" class="hidden"><div class="section-label"><span>Nothing to Install</span></div><div class="card overflow-hidden"><div class="row static"><span class="step">1</span><span class="grow">You need Unraid 7.2 or newer, or the Unraid Connect plugin on an older one.</span></div><div class="row static"><span class="step">2</span><span class="grow">On that server open Settings, Management Access, API Keys and create a key with the Viewer role.</span></div><div class="row static"><span class="step">3</span><span class="grow">Type that server’s address below and paste the key.</span></div></div><div class="section-foot">Unraid’s API doesn’t share schedules except the mover’s, how much each container uses, or SMART details.</div></div>
+      <form id="as-form" autocomplete="off">
+        <div class="section-label"><span>Connection</span></div>
+        <div class="card overflow-hidden"><div class="row block"><input class="field" id="as-url" placeholder="tower2.local or its IP address" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" aria-label="Address"><input class="field mono" id="as-code" placeholder="Code" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Code"><input class="field hidden" id="as-key" placeholder="API key" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="API key"><input class="field" id="as-name" placeholder="Name (optional)" maxlength="60" aria-label="Name"></div></div>
+        <button class="tint-btn big-btn mt-3" type="submit" id="as-go"><span class="row-label">Connect</span></button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================================================================== SOFTWARE UPDATE, RESET, SET UP -->
+  <section class="screen sub hidden narrow" id="screen-update" data-title="Software Update">
+    <h2 class="large-title">Software Update</h2>
+    <div class="stack-lg">
+      <div>
+        <div class="card overflow-hidden">
+          <div class="row static"><span class="row-label">Installed</span><span class="row-value tnum" id="up-now">–</span></div>
+          <div class="row static"><span class="row-label">Newest</span><span class="row-value tnum" id="up-latest">–</span></div>
+        </div>
+        <div class="section-foot" id="up-foot"></div>
+      </div>
+      <button class="tint-btn big-btn" id="up-check"><span class="row-label">Check Now</span></button>
+      <div id="up-new" class="hidden"><div class="section-label"><span>What’s New</span></div><div class="card prose pick" id="up-notes"></div></div>
+      <div>
+        <div class="card overflow-hidden"><button class="row" id="up-auto"><span class="row-label">Check Every Day</span><span class="switch" role="switch" aria-checked="false" id="sw-update"><span class="knob"></span></span></button></div>
+        <div class="section-foot">Your server asks GitHub for the newest version number. Nothing about you or your servers is sent.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-reset" data-title="Reset">
+    <h2 class="large-title">Reset</h2>
+    <div class="stack-lg">
+      <div><button class="fill-btn big-btn" id="rs-setup"><span class="row-label">Start Setup Again</span></button><div class="section-foot">Everything is kept, and you can leave the setup without changing anything.</div></div>
+      <form id="rs-form" autocomplete="off">
+        <div class="section-label"><span>Erase Everything</span></div>
+        <div class="card overflow-hidden"><div class="row block"><label class="row-label" for="rs-word">Type ERASE to confirm</label><input class="field" id="rs-word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ERASE"></div></div>
+        <div class="section-foot">Deletes every server, code, key, setting and reading from this app. Your servers themselves aren’t touched. This can’t be undone, so export a backup first.</div>
+        <button class="fill-btn big-btn danger mt-3" type="submit" id="rs-erase" disabled><span class="row-label">Erase Everything</span></button>
+      </form>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-setup" data-title="Set Up"></section>
+
+  <section class="screen sub hidden narrow" id="screen-rules" data-title="What to Watch For">
+    <h2 class="large-title">What to Watch For</h2>
+    <div class="stack-lg">
+      <div><div class="section-label"><span>Temperatures</span></div><div class="card overflow-hidden iconed"><button class="row" data-rule="temps" data-kw=""><span class="row-lead"><span class="tile" style="--t:#ff375f"><span data-icon="thermo"></span></span><span class="row-text"><span class="row-label">Something Gets Hot</span><span class="row-sub">Disks use Unraid’s own limits</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><div class="row block"><span class="row-sub">Processor Limit</span><div class="slider-row"><input type="range" class="slider" id="rl-cpu" data-rule-n="cpuTemp" min="50" max="105" step="1" value="50" aria-label="Processor Limit"><span class="slider-val tnum" id="rl-cpu-v"></span></div></div></div></div>
+      <div><div class="section-label"><span>Storage</span></div><div class="card overflow-hidden iconed"><button class="row" data-rule="disks" data-kw=""><span class="row-lead"><span class="tile" style="--t:#ff453a"><span data-icon="disk"></span></span><span class="row-text"><span class="row-label">Disk and Parity Trouble</span><span class="row-sub">Errors, SMART, parity, a stopped array</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="space" data-kw=""><span class="row-lead"><span class="tile" style="--t:#30b0c7"><span data-icon="layers"></span></span><span class="row-text"><span class="row-label">Disk Nearly Full</span><span class="row-sub"></span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><div class="row block"><span class="row-sub">Used Space</span><div class="slider-row"><input type="range" class="slider" id="rl-space" data-rule-n="spaceAt" min="60" max="100" step="1" value="60" aria-label="Used Space"><span class="slider-val tnum" id="rl-space-v"></span></div></div></div></div>
+      <div><div class="section-label"><span>Running Things</span></div><div class="card overflow-hidden iconed"><button class="row" data-rule="offline" data-kw=""><span class="row-lead"><span class="tile" style="--t:#8e8e93"><span data-icon="server"></span></span><span class="row-text"><span class="row-label">Server Goes Offline</span><span class="row-sub">After two minutes without an answer</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="apps" data-kw=""><span class="row-lead"><span class="tile" style="--t:#0a84ff"><span data-icon="box"></span></span><span class="row-text"><span class="row-label">Containers and VMs</span><span class="row-sub">Crashes, bad health, and the ones you choose</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="services" data-kw=""><span class="row-lead"><span class="tile" style="--t:#5e5ce6"><span data-icon="gear"></span></span><span class="row-text"><span class="row-label">Services Stop</span><span class="row-sub">Only those turned on in Unraid</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="load" data-kw=""><span class="row-lead"><span class="tile" style="--t:#bf5af2"><span data-icon="cpu"></span></span><span class="row-text"><span class="row-label">Heavy Load</span><span class="row-sub">CPU for 10 minutes, memory for 5</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="checks" data-kw=""><span class="row-lead"><span class="tile" style="--t:#30d158"><span data-icon="globe"></span></span><span class="row-text"><span class="row-label">Your Checks Fail</span><span class="row-sub">Twice in a row</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button><button class="row" data-rule="ups" data-kw=""><span class="row-lead"><span class="tile" style="--t:#ff9f0a"><span data-icon="battery"></span></span><span class="row-text"><span class="row-label">Power Cut</span><span class="row-sub">The UPS is running on battery</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button></div></div>
+      <div><div class="card overflow-hidden iconed"><button class="row" data-rule="unraid" data-kw=""><span class="row-lead"><span class="tile" style="--t:#ff9f0a"><span data-icon="bell"></span></span><span class="row-text"><span class="row-label">Unraid’s Own Warnings</span><span class="row-sub">Show and send those too</span></span></span><span class="switch" role="switch" aria-checked="false"><span class="knob"></span></span></button></div><div class="section-foot">Leave this off if Unraid already sends them to you itself.</div></div>
+    </div>
+  </section>
+
+  <section class="screen sub hidden narrow" id="screen-sending" data-title="Where to Send Them">
+    <h2 class="large-title">Where to Send Them</h2>
+    <div class="stack-lg">
+      <div><div class="card overflow-hidden iconed"><div class="row block"><span class="row-lead"><span class="tile" style="--t:#ff453a"><span data-icon="alert"></span></span><span class="row-label">Send</span></span><div class="seg" id="sn-level" style="--n:2"><span class="seg-thumb"></span><button data-v="all">Everything</button><button data-v="crit">Only Serious</button></div></div>
+        <button class="row" id="sn-ended"><span class="row-lead"><span class="tile" style="--t:#30d158"><span data-icon="check"></span></span><span class="row-label">Also Say When It’s Over</span></span><span class="switch" role="switch" aria-checked="true"><span class="knob"></span></span></button></div><div class="section-foot">All of these are free. Use one or several.</div></div>
+      <div>
+        <form class="card overflow-hidden iconed" data-chan="ntfy" autocomplete="off" onsubmit="return false">
+          <div class="row static"><span class="row-lead grow"><span class="tile" style="--t:#30b0c7"><span data-icon="bell"></span></span><span class="row-text"><span class="row-label">ntfy</span><span class="row-sub" data-chan-state>Push messages on your phone, no account needed</span></span></span></div>
+          <div class="row block noline"><input class="field" id="nt-topic" placeholder="Topic, something only you know" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Topic"><input class="field" id="nt-url" placeholder="https://ntfy.sh" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" aria-label="ntfy server"><input class="field" id="nt-token" placeholder="Access token (optional)" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Access token"><div class="flex gap-2 wrap-btns"><button class="tint-btn chip" data-chan-save type="submit">Save</button><button class="fill-btn chip hidden" type="button" data-chan-test>Send a Test</button><button class="fill-btn chip danger hidden" type="button" data-chan-off>Turn Off</button></div></div>
+        </form>
+      </div>
+      <div>
+        <form class="card overflow-hidden iconed" data-chan="telegram" autocomplete="off" onsubmit="return false">
+          <div class="row static"><span class="row-lead grow"><span class="tile" style="--t:#0a84ff"><span data-icon="send"></span></span><span class="row-text"><span class="row-label">Telegram</span><span class="row-sub" data-chan-state>A message from your own bot</span></span></span></div>
+          <div class="row block noline"><input class="field" id="tg-token" placeholder="Bot token" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Bot token"><input class="field" id="tg-chat" placeholder="Chat ID" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Chat ID"><div class="flex gap-2 wrap-btns"><button class="tint-btn chip" data-chan-save type="submit">Save</button><button class="fill-btn chip hidden" type="button" data-chan-test>Send a Test</button><button class="fill-btn chip danger hidden" type="button" data-chan-off>Turn Off</button></div></div>
+        </form>
+      </div>
+      <div>
+        <form class="card overflow-hidden iconed" data-chan="discord" autocomplete="off" onsubmit="return false">
+          <div class="row static"><span class="row-lead grow"><span class="tile" style="--t:#5e5ce6"><span data-icon="chat"></span></span><span class="row-text"><span class="row-label">Discord</span><span class="row-sub" data-chan-state>A post in a channel of yours</span></span></span></div>
+          <div class="row block noline"><input class="field" id="dc-url" placeholder="https://discord.com/api/webhooks/…" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" aria-label="Webhook address"><div class="flex gap-2 wrap-btns"><button class="tint-btn chip" data-chan-save type="submit">Save</button><button class="fill-btn chip hidden" type="button" data-chan-test>Send a Test</button><button class="fill-btn chip danger hidden" type="button" data-chan-off>Turn Off</button></div></div>
+        </form>
+      </div>
+      <div>
+        <form class="card overflow-hidden iconed" data-chan="webhook" autocomplete="off" onsubmit="return false">
+          <div class="row static"><span class="row-lead grow"><span class="tile" style="--t:#8e8e93"><span data-icon="link"></span></span><span class="row-text"><span class="row-label">Webhook</span><span class="row-sub" data-chan-state>JSON to any address, such as Home Assistant</span></span></span></div>
+          <div class="row block noline"><input class="field" id="wh-url" placeholder="http://tower.local:8123/api/webhook/…" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" aria-label="Webhook address"><div class="flex gap-2 wrap-btns"><button class="tint-btn chip" data-chan-save type="submit">Save</button><button class="fill-btn chip hidden" type="button" data-chan-test>Send a Test</button><button class="fill-btn chip danger hidden" type="button" data-chan-off>Turn Off</button></div></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================================================================== TAB BAR -->
+<nav id="tabbar-wrap">
+  <div id="ios-tabbar" class="glass">
+    <canvas id="gl-bar" aria-hidden="true"></canvas>
+    <div id="tab-light" aria-hidden="true"><i id="tab-glow"></i></div>
+    <div id="tab-row" role="tablist">
+      <button id="tab-btn-home" role="tab" class="tab" data-tab="home"><span data-icon="home"></span><span class="tab-label">Overview</span></button>
+      <button id="tab-btn-apps" role="tab" class="tab" data-tab="apps"><span data-icon="box"></span><span class="tab-label">Apps</span></button>
+      <button id="tab-btn-storage" role="tab" class="tab" data-tab="storage"><span data-icon="disk"></span><span class="tab-label">Storage</span></button>
+      <button id="tab-btn-activity" role="tab" class="tab" data-tab="activity"><span data-icon="cal"></span><span class="tab-label">Activity</span><span class="badge hidden" id="badge-activity"></span></button>
+      <button id="tab-btn-settings" role="tab" class="tab" data-tab="settings"><span data-icon="gear"></span><span class="tab-label">Settings</span></button>
+    </div>
+    <div id="tab-pill" aria-hidden="true"><div id="pill-body"><i id="pill-rest"></i><i id="pill-glass"></i><canvas id="gl-pill"></canvas></div></div>
+  </div>
+</nav>
+<div id="toast" class="glass" data-glm data-glm-when="show" role="status" aria-live="polite"><span class="dot"></span><span id="toast-text"></span></div>
+
+<div id="search-sheet" class="hidden" role="dialog" aria-label="Search">
+  <div class="ss-top">
+    <label class="ss-field"><span data-icon="search"></span><input id="ss-input" type="search" placeholder="Search containers, disks, settings" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <button class="ss-cancel" id="ss-cancel" aria-label="Cancel"><span data-icon="close"></span></button>
+  </div>
+  <div class="ss-results stack-lg" id="ss-results"></div>
+</div>
+
+<!-- ================================================================== SIGN IN: only when the container has a password -->
+<div id="login" class="hidden" role="dialog" aria-label="Sign in">
+  <form class="login-box stack" id="login-form">
+    <div class="card hero"><span class="tile tile-lg" style="--t:#0a84ff"><span data-icon="server"></span></span><div class="hero-title mt-3">Unraid Monitor</div><div class="hero-sub">Type the password set in the container’s template.</div></div>
+    <div class="card form"><input class="field" type="password" id="login-pw" autocomplete="current-password" placeholder="Password" aria-label="Password"></div>
+    <button class="tint-btn big-btn" type="submit">Sign In</button>
+  </form>
+</div>

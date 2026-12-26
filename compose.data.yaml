@@ -1,0 +1,48 @@
+# For those who have the older data container already: it goes on working. New ones use the app itself, set up as a client.
+#
+#   docker compose -f compose.data.yaml up -d --build
+#   docker compose -f compose.data.yaml logs          shows the code to type in the app: Settings, Add a Server
+name: unraid-monitor-data
+
+services:
+  data:
+    container_name: unraid-monitor-data
+    image: unraid-monitor-data
+    build:
+      context: .
+      target: data
+    restart: unless-stopped
+    user: '0:0'
+    ports:
+      - '${DATA_PORT:-8421}:8421'
+      - '${SPEED_PORT:-8422}:${SPEED_PORT:-8422}'
+    environment:
+      CODE: ${CODE:-}
+      ALLOW_CONTROL: ${ALLOW_CONTROL:-no}
+      CHECK_UPDATES: ${CHECK_UPDATES:-yes}
+      SPEED_PORT: ${SPEED_PORT:-8422}
+      UPS_HOST: ${UPS_HOST:-}
+      PUID: ${PUID:-99}
+      PGID: ${PGID:-100}
+    volumes:
+      - '${APPDATA:-data}:/data'
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/local/emhttp:/host/emhttp:ro
+      - /boot/config:/host/config:ro
+      - /etc/cron.d:/host/cron.d:ro
+      - /tmp:/host/tmp:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETPCAP, SETUID]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 300
+
+volumes:
+  data:

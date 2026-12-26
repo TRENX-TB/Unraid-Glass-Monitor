@@ -1,0 +1,43 @@
+# Looks for newer versions once a week and opens a pull request for each group. CI then says whether they work.
+# "cooldown" waits a few days first: a hijacked release is usually found and withdrawn within that time. Security fixes don't wait.
+version: 2
+updates:
+  # tools for building the page (web-src) and for checking the code; nothing of this is in the finished image
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /web-src
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      tools:
+        patterns: ['*']
+    commit-message:
+      prefix: deps
+
+  # the base image. "24-trixie-slim" follows Node 24 by itself; this offers the next major version
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

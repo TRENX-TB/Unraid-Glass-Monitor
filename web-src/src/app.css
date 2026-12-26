@@ -1,0 +1,736 @@
+/* ============================== UNRAID MONITOR — app styles (added after the kit; tokens only) ============================== */
+/* Lines and dots of the charts, one per server, in the order they were added. Neighbours were checked for colour
+   blindness on every card colour, and the warm ones come late, so a server doesn't look like a warning */
+:root {
+  --s0: #257de0;
+  --s1: #008a17;
+  --s2: #ee7fac;
+  --s3: #f2a600;
+  --s4: #00b894;
+  --s5: #f47230;
+  --s6: #6a4ce2;
+  --s7: #ec4647;
+}
+html.dark {
+  --s0: #338ced;
+  --s1: #0aac23;
+  --s2: #e24d8b;
+  --s3: #d28e05;
+  --s4: #00a888;
+  --s5: #e76624;
+  --s6: #9887ef;
+  --s7: #eb6263;
+}
+
+/* header pill: choose a server */
+#nav-status-pill.srv-pill {
+  position: relative;
+  cursor: pointer;
+  max-width: min(58vw, 260px);
+  min-width: 0;
+}
+#nav-status-pill #status-text {
+  min-width: 0;
+  font-weight: 600;
+}
+.pill-chev {
+  flex: none;
+  opacity: 0.5;
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 380px) {
+  #nav-status-pill.srv-pill {
+    max-width: 52vw;
+  }
+}
+.srv-pill.solo {
+  cursor: default;
+}
+.srv-pill.solo :is(.pill-chev, .native-select) {
+  display: none;
+}
+#hdr-alerts {
+  position: relative;
+}
+#hdr-alerts.crit {
+  color: rgb(var(--ios-red));
+}
+#hdr-alerts.warn {
+  color: rgb(var(--ios-orange));
+}
+
+/* panels under a segmented control */
+.panel {
+  margin-top: var(--sec);
+}
+#ap-docker {
+  margin-top: var(--gap);
+}
+.panel.off {
+  display: none;
+}
+#home-grid {
+  margin-top: 14px;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--side)) var(--sec);
+  padding: 0 var(--side);
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chips .chip {
+  background: var(--cell);
+}
+.chips .chip.is-active {
+  background: rgb(var(--accent));
+}
+.chips .chip:active {
+  background: var(--fill-press);
+}
+.sort-t {
+  position: relative;
+  font-weight: 400;
+  color: rgb(var(--accent));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sort-t [data-icon] {
+  width: 14px;
+  height: 14px;
+  opacity: 0.7;
+}
+.wrap-btns {
+  flex-wrap: wrap;
+}
+.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.row-label.wrap + .row-sub.wrap {
+  margin-top: 1px;
+}
+.row.noline {
+  background-image: none !important;
+  padding-top: 0;
+}
+.row > .row-lead:not(.grow) {
+  flex: 0 1 auto;
+}
+.row > .row-lead.grow {
+  flex: 1 1 auto;
+}
+.row-trail .up {
+  width: 18px;
+  height: 18px;
+  color: rgb(var(--accent));
+}
+.ok-t {
+  color: rgb(var(--ios-green));
+}
+.warn-t {
+  color: rgb(var(--ios-orange));
+}
+.bad-t {
+  color: rgb(var(--ios-red));
+}
+.tone-t {
+  margin-bottom: 8px;
+}
+.range-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.range-pick .chev {
+  color: inherit;
+  opacity: 0.7;
+}
+.pick {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mt-1 {
+  margin-top: 4px;
+}
+.slider-val {
+  white-space: nowrap;
+  min-width: 52px;
+}
+a.big-btn {
+  text-decoration: none;
+}
+.hero-sub .dot {
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.step {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* a container's tile: its own picture, or its first letter */
+.tile .ltr {
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+  font-size: calc(var(--tile) * 0.5);
+  font-weight: 600;
+  font-style: normal;
+}
+.tile-lg .ltr {
+  font-size: calc(var(--big) * 0.46);
+}
+.tile.pic {
+  background: none;
+}
+.tile.pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+html[data-icons='mono'] .tile.pic {
+  background: none;
+}
+html[data-icons='mono'] .tile.pic img {
+  filter: grayscale(1);
+}
+.tile.pic > i {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* a server's card: four rings */
+.srv-card {
+  display: block;
+  width: 100%;
+  padding: var(--pad);
+  text-align: left;
+  transition: background-color 0.3s ease;
+}
+button.srv-card:active {
+  background: var(--fill-press);
+  transition-duration: 0s;
+}
+.srv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ring-box {
+  position: relative;
+  width: 100%;
+  max-width: 68px;
+  aspect-ratio: 1;
+}
+.ring-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ring .tr {
+  fill: none;
+  stroke: var(--track);
+  stroke-width: 6px;
+}
+.ring .vl {
+  fill: none;
+  stroke: rgb(var(--accent));
+  stroke-width: 6px;
+  stroke-linecap: round;
+}
+.ring.warn .vl {
+  stroke: rgb(var(--ios-orange));
+}
+.ring.bad .vl {
+  stroke: rgb(var(--ios-red));
+}
+.ring-v {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ring-l {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--label2);
+  white-space: nowrap;
+}
+.srv-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: var(--fs2);
+  line-height: var(--lh2);
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+.srv-foot span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editing #ov-servers > .srv-card {
+  background: var(--fill);
+  border-radius: 20px;
+}
+
+/* usage bars */
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  border-radius: 3px;
+  background: rgb(var(--accent));
+}
+.bar.warn > div {
+  background: rgb(var(--ios-orange));
+}
+.bar.bad > div {
+  background: rgb(var(--ios-red));
+}
+.row-text > .bar {
+  height: 4px;
+  margin-top: 6px;
+  width: 100%;
+}
+.row-lead.grow > .row-text {
+  flex: 1 1 auto;
+}
+.usage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.usage-head .big-name {
+  white-space: nowrap;
+}
+
+/* charts */
+.chart {
+  position: relative;
+  margin-top: 14px;
+  min-height: 180px;
+  touch-action: pan-y;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.chart .gl {
+  stroke: var(--sep);
+  stroke-width: 1px;
+}
+.chart .ax {
+  fill: var(--label2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chart .ln {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart .ar {
+  stroke: none;
+  opacity: 0.1;
+}
+.chart .bad-x {
+  fill: rgb(var(--ios-red));
+  opacity: 0.8;
+}
+.chart .lim {
+  stroke: var(--label2);
+  stroke-width: 1.5px;
+}
+.chart .xh {
+  stroke: var(--label3);
+  stroke-width: 1px;
+}
+.chart .pt {
+  stroke: var(--cell);
+  stroke-width: 2px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: var(--fs2);
+  line-height: var(--lh2);
+  color: var(--label2);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.legend b {
+  color: var(--label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--label);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 0 0 var(--hair) var(--edge);
+}
+html.colourful .tip {
+  background: var(--cell);
+}
+.tip div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tip i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.tip b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tip span {
+  color: var(--label2);
+}
+.chart-none {
+  min-height: var(--chart-h, 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label2);
+  padding: 0 24px;
+}
+
+.log .l {
+  gap: 10px;
+}
+.log > .empty {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+#sv-order .big-btn {
+  flex: 1 1 0;
+}
+
+/* sign in */
+#login {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+  padding: calc(var(--head) + 40px) var(--side) 40px;
+}
+.login-box {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* ============================== Colourful theme ==============================
+   One hue, and everything in it: the page, the cards and the accent. extra.js works the three out so that all hues are equally bright and
+   equally readable, and sets them on <html>. The values here only show until it has run once */
+html.colourful {
+  --bg: var(--mbg, #1f64d8);
+  --cell: var(--mcell, #fafbff);
+}
+html.colourful.dark {
+  --bg: var(--mbg, #0a3f92);
+  --cell: var(--mcell, #0f1b30);
+}
+@property --mbg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1f64d8;
+}
+@property --mcell {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fafbff;
+}
+html.mood-fade {
+  transition:
+    --mbg 0.294s ease,
+    --mcell 0.294s ease;
+}
+html.colourful body {
+  transition: background-color 0.35s ease;
+}
+html.mood-fade body {
+  transition: none;
+}
+html.colourful
+  :is(
+    .large-title,
+    .section-label,
+    .section-label button,
+    .sort-t,
+    .section-foot,
+    .title-link,
+    .edit-footer .hint,
+    .edit-footer button,
+    .sy-sub
+  ) {
+  color: #fff;
+}
+html.colourful .section-foot {
+  opacity: 0.85;
+}
+html.colourful :is(.title-link, .section-label button, .sort-t) {
+  font-weight: 600;
+}
+/* a warning's own colour would vanish on a page of that colour: the filled bell says it, and the dot gets a rim */
+html.colourful #hdr-alerts:is(.warn, .crit) {
+  color: var(--label);
+}
+html.colourful #status-dot {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+/* controls that sit straight on the colour: the track and the unchosen segments need the white of the titles */
+html.colourful #app-main :is(.narrow, .stack-lg) > .seg {
+  background: rgba(0, 0, 0, 0.2);
+}
+html.colourful #app-main :is(.narrow, .stack-lg) > .seg button {
+  color: #fff;
+}
+html.colourful:not(.dark) #app-main :is(.narrow, .stack-lg) > .seg button[aria-pressed='true'] {
+  color: #000;
+}
+
+/* the rings' second line, and the small round button that dismisses */
+.ring-m {
+  margin-top: -4px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--label2);
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* rows with a bar end where the others do: the arrow stands as close as in .row-trail */
+.row > .row-lead.grow + .chev {
+  margin-left: -6px;
+}
+.x-btn {
+  width: 30px;
+  height: 30px;
+  margin: -4px -4px -4px 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--label2);
+}
+.x-btn [data-icon] {
+  width: 14px;
+  height: 14px;
+}
+.x-btn:active {
+  background: var(--fill-press);
+}
+
+/* speed test */
+.sp-card {
+  padding-top: 22px;
+}
+#sp-dial {
+  display: block;
+  width: min(100%, 300px);
+  aspect-ratio: 1 / 0.82;
+  margin: 0 auto;
+}
+.sp-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  text-align: center;
+}
+.sp-cell b {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .sp-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 8px;
+  }
+}
+.sp-cells.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sp-srv {
+  position: relative;
+}
+.sp-grade {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+}
+.sp-two {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  line-height: 1.35;
+}
+.sp-more {
+  padding-left: calc(var(--tile) + 12px);
+}
+.iconed .sp-more .row {
+  --from: var(--x);
+}
+.sp-more .row-value {
+  flex: none;
+  max-width: 65%;
+}
+.row-value.small br + * {
+  display: block;
+}
+.swatches.eight {
+  grid-template-columns: repeat(8, 1fr);
+}
+/* system information: long values go on to the next line */
+#sy-body .row.static > .row-label {
+  flex: none;
+  max-width: 60%;
+}
+#sy-body .row.static > .row-value:not(.small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  min-width: 0;
+}
+.sy-sub:not(:empty) {
+  margin: -10px var(--side-t, 0) 16px;
+}
+.sy-sub:empty {
+  display: none;
+}
+.threads {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 8px 6px;
+}
+.th {
+  text-align: center;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+.th-b {
+  height: 34px;
+  border-radius: 6px;
+  background: var(--track);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 3px;
+}
+.th-b i {
+  width: 100%;
+  background: rgb(var(--accent));
+}
+.th.warn i {
+  background: rgb(var(--ios-orange));
+}
+.th.bad i {
+  background: rgb(var(--ios-red));
+}
+.stackbar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--track);
+  overflow: hidden;
+}
+.stackbar i {
+  min-width: 2px;
+}
+
+@media (min-width: 740px) {
+  .chips {
+    margin: 0 auto 24px;
+    padding: 0;
+  }
+  .cards-col .stack > .srv-card + .srv-card {
+    margin-top: 24px;
+  }
+}

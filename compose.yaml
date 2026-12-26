@@ -1,0 +1,45 @@
+# The app, on any computer with Docker:
+#
+#   cp .env.example .env          optional; every setting has a default
+#   docker compose up -d --build
+#
+# Then open http://localhost:8420: a setup page asks the rest.
+# On an Unraid server it can read that server itself too: add compose.unraid.yaml (the README says how).
+name: unraid-monitor
+
+services:
+  app:
+    container_name: unraid-monitor
+    image: unraid-monitor
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    ports:
+      - '${HTTP_PORT:-8420}:8420'
+      - '${SPEED_PORT:-8422}:${SPEED_PORT:-8422}'
+    environment:
+      PASSWORD: ${PASSWORD:-}
+      ALLOW_CONTROL: ${ALLOW_CONTROL:-no}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-no}
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-}
+      CHECK_UPDATES: ${CHECK_UPDATES:-yes}
+      SPEED_PORT: ${SPEED_PORT:-8422}
+      UPS_HOST: ${UPS_HOST:-}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - '${APPDATA:-data}:/data'
+    # It needs no rights at all, and writes nothing outside /data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 300
+
+volumes:
+  data:

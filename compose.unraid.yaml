@@ -1,0 +1,23 @@
+# On top of compose.yaml, on an Unraid server: lets the app read the server it runs on.
+#
+#   docker compose -f compose.yaml -f compose.unraid.yaml up -d --build
+#
+# Everything of Unraid's is read-only. The container starts as root only to get ready, then becomes PUID:PGID for good:
+# docker-entrypoint.sh says what it does and which right it keeps.
+services:
+  app:
+    user: '0:0'
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETPCAP, SETUID]
+    environment:
+      PUID: ${PUID:-99}
+      PGID: ${PGID:-100}
+    volumes:
+      # who may use this socket controls Docker. The README shows how to put a proxy in front of it
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/local/emhttp:/host/emhttp:ro
+      - /boot/config:/host/config:ro
+      - /etc/cron.d:/host/cron.d:ro
+      - /tmp:/host/tmp:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro

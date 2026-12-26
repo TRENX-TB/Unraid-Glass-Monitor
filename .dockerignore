@@ -1,0 +1,18 @@
+# Everything stays out, except what the Dockerfile copies
+*
+!package.json
+!LICENSE
+!THIRD_PARTY.md
+!docker-entrypoint.sh
+!server
+!speed/speed.c
+!public
+!web-src
+
+# made during the build, or on somebody's own computer
+public/index.html
+public/scripts.txt
+web-src/node_modules
+**/.env*
+**/.DS_Store
+**/*.log

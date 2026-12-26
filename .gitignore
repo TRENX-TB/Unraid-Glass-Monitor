@@ -1,0 +1,51 @@
+# Secrets and settings of your own
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Dependencies
+node_modules/
+
+# Made by the build
+/public/index.html
+/public/scripts.txt
+/speed/speed
+*.o
+
+# What the app writes when it runs outside a container
+/data/
+/appdata/
+config.json
+history.bin
+speed.json
+*.tmp
+*.unreadable
+*.db
+*.sqlite*
+
+# Kept by unraid/update.sh
+template-before/
+
+# Logs, coverage, archives
+*.log
+logs/
+coverage/
+*.tgz
+*.zip
+
+# Editors
+.idea/
+.vscode/
+*.iml
+*.sw?
+*~
+
+# Operating systems
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini

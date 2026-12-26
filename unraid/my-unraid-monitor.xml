@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>unraid-monitor</Name>
+  <Repository>unraid-monitor</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/TRENX-TB/Unraid-Glass-Monitor/issues</Support>
+  <Project>https://github.com/TRENX-TB/Unraid-Glass-Monitor</Project>
+  <Overview>Watches one or more Unraid servers: temperatures, Docker, VMs, services, schedules, disks, parity, shares, UPS and your own checks, with alerts to your phone. The same container goes on every server: its setup asks whether it is the main one or a client. Everything from Unraid is mounted read-only. Unraid® is a trademark of Lime Technology, Inc. This app is not affiliated with, endorsed or sponsored by it.</Overview>
+  <Category>Tools: Status:Stable</Category>
+  <WebUI>http://[IP]:[PORT:8420]/</WebUI>
+  <TemplateURL/>
+  <Icon>http://127.0.0.1:8420/icon-192.png</Icon>
+  <ExtraParams>--restart=unless-stopped --memory=512m --user=0:0 --read-only --tmpfs=/tmp --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=SETGID --cap-add=SETPCAP --cap-add=SETUID --security-opt=no-new-privileges:true</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web page" Target="8420" Default="8420" Mode="tcp" Description="Open the app at this port" Type="Port" Display="always" Required="true" Mask="false">8420</Config>
+  <Config Name="Speed test" Target="8422" Default="8422" Mode="tcp" Description="Only in use during a speed test. Any other free port is fine too" Type="Port" Display="always" Required="false" Mask="false">8422</Config>
+  <Config Name="App data" Target="/data" Default="/mnt/user/appdata/unraid-monitor" Mode="rw" Description="Settings and history" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/unraid-monitor</Config>
+  <Config Name="Allow start and stop" Target="ALLOW_CONTROL" Default="no|yes" Mode="" Description="no: the app only watches. yes: it can also start, stop and restart containers and VMs" Type="Variable" Display="always" Required="false" Mask="false">no</Config>
+  <Config Name="Password" Target="PASSWORD" Default="" Mode="" Description="Leave empty for no sign-in. Set one if other people use your network" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Check for container updates" Target="CHECK_UPDATES" Default="yes|no" Mode="" Description="Once a day, through Docker" Type="Variable" Display="advanced" Required="false" Mask="false">yes</Config>
+  <Config Name="UPS address" Target="UPS_HOST" Default="" Mode="" Description="Only if the UPS service (apcupsd or NUT) runs on another machine" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Allowed names" Target="ALLOWED_HOSTS" Default="" Mode="" Description="Only if you open the app at a public name of your own, such as monitor.example.com, and have no password. Several: with commas" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Behind a proxy" Target="TRUST_PROXY" Default="no|yes" Mode="" Description="yes: only if every visitor comes through your own reverse proxy. Wrong passwords then count for each visitor" Type="Variable" Display="advanced" Required="false" Mask="false">no</Config>
+  <Config Name="User ID" Target="PUID" Default="99" Mode="" Description="The app runs as this user, not as root. 99 is Unraid's own: nobody" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="Group ID" Target="PGID" Default="100" Mode="" Description="And in this group. 100 is Unraid's own: users" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Docker" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Containers" Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
+  <Config Name="Virtual machines" Target="/var/run/libvirt" Default="/var/run/libvirt" Mode="rw" Description="libvirt's socket" Type="Path" Display="advanced" Required="true" Mask="false">/var/run/libvirt</Config>
+  <Config Name="Unraid state" Target="/host/emhttp" Default="/var/local/emhttp" Mode="ro" Description="Array, disks, shares, SMART (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/var/local/emhttp</Config>
+  <Config Name="Unraid settings" Target="/host/config" Default="/boot/config" Mode="ro" Description="Parity history, limits, User Scripts schedules (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/boot/config</Config>
+  <Config Name="Schedules" Target="/host/cron.d" Default="/etc/cron.d" Mode="ro" Description="Read-only" Type="Path" Display="advanced" Required="true" Mask="false">/etc/cron.d</Config>
+  <Config Name="Notifications" Target="/host/tmp" Default="/tmp" Mode="ro" Description="Unraid's notifications and User Scripts' last runs (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/tmp</Config>
+  <Config Name="Processes" Target="/host/proc" Default="/proc" Mode="ro" Description="Services, network traffic, load (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/proc</Config>
+  <Config Name="Hardware" Target="/host/sys" Default="/sys" Mode="ro" Description="Sensors, network cards, memory modules, devices (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/sys</Config>
+</Container>

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>unraid-monitor-data</Name>
+  <Repository>unraid-monitor-data</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <Overview>The data part of Unraid Monitor, for every server except the one that runs the app. It has no web page: it reads this server and hands that to the app for its code. Everything from Unraid is mounted read-only, and only its code is saved. The code is in its log. Unraid® is a trademark of Lime Technology, Inc. This app is not affiliated with, endorsed or sponsored by it.</Overview>
+  <Category>Tools: Status:Stable</Category>
+  <WebUI/>
+  <TemplateURL/>
+  <Icon>http://127.0.0.1:8421/icon.png</Icon>
+  <ExtraParams>--restart=unless-stopped --memory=256m --user=0:0</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Port" Target="8421" Default="8421" Mode="tcp" Description="The app on your main server asks at this port" Type="Port" Display="always" Required="true" Mask="false">8421</Config>
+  <Config Name="Speed test" Target="8422" Default="8422" Mode="tcp" Description="Only in use during a speed test. Any other free port is fine too" Type="Port" Display="always" Required="false" Mask="false">8422</Config>
+  <Config Name="App data" Target="/data" Default="/mnt/user/appdata/unraid-monitor-data" Mode="rw" Description="Keeps this server's code, so it stays the same after an update" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/unraid-monitor-data</Config>
+  <Config Name="Allow start and stop" Target="ALLOW_CONTROL" Default="no|yes" Mode="" Description="no: the app only watches this server. yes: it can also start, stop and restart its containers and VMs, if that is on in the app too" Type="Variable" Display="always" Required="false" Mask="false">no</Config>
+  <Config Name="Check for container updates" Target="CHECK_UPDATES" Default="yes|no" Mode="" Description="Once a day, through Docker" Type="Variable" Display="advanced" Required="false" Mask="false">yes</Config>
+  <Config Name="Code" Target="CODE" Default="" Mode="" Description="Leave empty: the container makes one and shows it in its log. Or choose your own, 16 characters or more" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="UPS address" Target="UPS_HOST" Default="" Mode="" Description="Only if the UPS service (apcupsd or NUT) runs on another machine" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="User ID" Target="PUID" Default="99" Mode="" Description="The app runs as this user, not as root. 99 is Unraid's own: nobody" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="Group ID" Target="PGID" Default="100" Mode="" Description="And in this group. 100 is Unraid's own: users" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Docker" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="rw" Description="Containers" Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
+  <Config Name="Virtual machines" Target="/var/run/libvirt" Default="/var/run/libvirt" Mode="rw" Description="libvirt's socket" Type="Path" Display="advanced" Required="true" Mask="false">/var/run/libvirt</Config>
+  <Config Name="Unraid state" Target="/host/emhttp" Default="/var/local/emhttp" Mode="ro" Description="Array, disks, shares, SMART (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/var/local/emhttp</Config>
+  <Config Name="Unraid settings" Target="/host/config" Default="/boot/config" Mode="ro" Description="Parity history, limits, User Scripts schedules (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/boot/config</Config>
+  <Config Name="Schedules" Target="/host/cron.d" Default="/etc/cron.d" Mode="ro" Description="Read-only" Type="Path" Display="advanced" Required="true" Mask="false">/etc/cron.d</Config>
+  <Config Name="Notifications" Target="/host/tmp" Default="/tmp" Mode="ro" Description="Unraid's notifications and User Scripts' last runs (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/tmp</Config>
+  <Config Name="Processes" Target="/host/proc" Default="/proc" Mode="ro" Description="Services, network traffic, load (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/proc</Config>
+  <Config Name="Hardware" Target="/host/sys" Default="/sys" Mode="ro" Description="Sensors, network cards, memory modules, devices (read-only)" Type="Path" Display="advanced" Required="true" Mask="false">/sys</Config>
+</Container>

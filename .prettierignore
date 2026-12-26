@@ -1,0 +1,8 @@
+# the design kit, used exactly as it came, and the page's markup, laid out by hand
+web-src/template.html
+web-src/src/body.html
+
+public/
+unraid/
+*.md
+package-lock.json

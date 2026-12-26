@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays: the same code can have new holes in what it's built on
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+# Nothing here writes to the repository
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned by commit, not by tag: a tag can be moved to other code, a commit can't. Dependabot keeps them current.
+jobs:
+  code:
+    name: Lint, build, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web-src/package-lock.json
+      - name: Install the tools
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix web-src ci --ignore-scripts
+      - name: Lint
+        run: npm run lint
+      - name: Shell scripts
+        run: shellcheck docker-entrypoint.sh unraid/update.sh test/image.sh
+      - name: Build the page
+        run: npm run build
+      - name: Compile the speed test's server
+        run: gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2 -pthread -static -s -o speed/speed speed/speed.c
+      - name: Test
+        run: npm test
+      - name: Known holes in the tools
+        run: |
+          npm audit --audit-level=high
+          npm --prefix web-src audit --audit-level=high
+
+  images:
+    name: Images
+    needs: code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build both images
+        run: |
+          docker build --pull -t unraid-monitor:ci .
+          docker build -t unraid-monitor-data:ci --target data .
+      - name: Start them the way people do
+        run: bash test/image.sh unraid-monitor:ci unraid-monitor-data:ci
+      - name: Compose files are valid
+        run: |
+          docker compose --env-file .env.example -f compose.yaml config -q
+          docker compose --env-file .env.example -f compose.yaml -f compose.unraid.yaml config -q
+          docker compose --env-file .env.example -f compose.data.yaml config -q
+      - name: Scan the app's image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: unraid-monitor:ci
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan the Dockerfile and the rest of the repository
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  new-parts:
+    name: New dependencies have no known holes
+    # GitHub offers it free on public repositories only
+    if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

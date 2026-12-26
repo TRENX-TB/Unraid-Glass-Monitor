@@ -1,0 +1,26 @@
+{
+  "name": "unraid-monitor",
+  "version": "1.5.0",
+  "description": "Watches one or more Unraid servers: temperatures, Docker, VMs, services, schedules, disks, alerts",
+  "license": "MIT",
+  "repository": "github:TRENX-TB/Unraid-Glass-Monitor",
+  "private": true,
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "npm --prefix web-src run build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}

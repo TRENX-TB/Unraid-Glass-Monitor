@@ -1,0 +1,12 @@
+{
+  "name": "unraid-monitor-page",
+  "private": true,
+  "description": "Builds the app's page. Nothing in here is part of the finished image",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
