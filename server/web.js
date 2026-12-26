@@ -33,6 +33,7 @@ export function lookup(name, opt, done) {
 const SECRETS = /^(authorization|x-api-key|cookie)$/i;
 const plainHost = (u) => u.hostname.replace(/^\[(.*)\]$/, '$1');
 
+const untrusted = (why) => Object.assign(new Error(why), { code: 'CERT' });
 export function request(url, options = {}) {
   const { method = 'GET', headers = {}, body, timeout = 10000, pin = '', max = 24e6, redirect = 0, raw = false } = options;
   return new Promise((resolve, reject) => {
@@ -67,10 +68,12 @@ export function request(url, options = {}) {
       },
     };
     if (!secure) opt.agent = false; // with a createConnection of its own, a request uses no agent
+    // Unraid makes its own certificate, which nobody vouches for. It is taken only where its fingerprint is asked for (pin 'ask') or known, and
+    // nothing is sent before that has been compared. Everywhere else the usual check applies
     if (secure)
       opt.createConnection = (o, done) => {
         const servername = net.isIP(host) ? undefined : host;
-        const s = tls.connect({ host, port: u.port || 443, servername, lookup, rejectUnauthorized: false, timeout });
+        const s = tls.connect({ host, port: u.port || 443, servername, lookup, rejectUnauthorized: !pin, timeout });
         s.once('secureConnect', () => {
           cert = s.getPeerCertificate().fingerprint256 || '';
           if (s.authorized || pin === 'ask' || (pin && pin === cert)) {
@@ -79,12 +82,9 @@ export function request(url, options = {}) {
             return;
           }
           s.destroy();
-          const why = pin
-            ? 'The certificate of that server has changed. Remove it and add it again if that’s expected'
-            : 'That server’s certificate isn’t trusted';
-          done(Object.assign(new Error(why), { code: 'CERT' }));
+          done(untrusted('The certificate of that server has changed. Add the server again if that’s expected'));
         });
-        s.once('error', (e) => done(e));
+        s.once('error', (e) => done(s.authorizationError ? untrusted('That server’s certificate isn’t trusted') : e));
         s.once('timeout', () => s.destroy(new Error('No answer')));
       };
     const req = (secure ? https : http).request(u, opt, (res) => {

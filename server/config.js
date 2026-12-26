@@ -38,6 +38,7 @@ export const fresh = () => ({
   unit: 'C',
   muted: {},
   hidden: {},
+  salt: randomBytes(16).toString('hex'), // for the password's slow hash
   sessions: [],
   log: [],
 });

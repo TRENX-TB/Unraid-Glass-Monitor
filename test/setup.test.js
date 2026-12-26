@@ -392,15 +392,15 @@ test('is there a newer version?', async () => {
     '# Changelog\n\n## 1.6.0\n\n### New\n- **Bold** and `code` and [a link](https://evil.example)\n  goes on\n\n## 1.5.0\n- old\n';
   assert.equal(notesFrom(text, '1.5.0'), '1.6.0\n\nNew\n- Bold and code and a link goes on');
 
-  let how = {};
+  let how = new Map();
   const base = await listen((q, r) => {
-    const f = how[q.url];
-    if (!f) return r.writeHead(404).end();
+    const f = how.get(q.url);
+    if (typeof f !== 'function') return r.writeHead(404).end();
     return f(r);
   });
   const says = (body) => (r) => r.end(body);
   const ask = async (files) => {
-    how = files;
+    how = new Map(Object.entries(files));
     return new Updates({ repo: 'a/b', current: '1.5.0', enabled: () => true, base }).check();
   };
   const good = await ask({ '/package.json': says('{"version":"1.6.0"}'), '/CHANGELOG.md': says(text) });

@@ -1,7 +1,8 @@
 // Unraid Monitor: web page, API and the loop that watches every server.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import * as conf from './config.js';
 import { Local } from './local.js';
@@ -19,22 +20,7 @@ import { Checks, tidyTarget } from './checks.js';
 import { Alerts } from './alerts.js';
 import { request } from './web.js';
 import { log } from './util.js';
-import {
-  Bad,
-  Limit,
-  Tries,
-  address,
-  caller,
-  fault,
-  fromElsewhere,
-  json,
-  knownHost,
-  overHttps,
-  same,
-  secret,
-  send,
-  sha,
-} from './http.js';
+import { Bad, Limit, Tries, address, caller, fault, fromElsewhere, json, knownHost, overHttps, secret, send } from './http.js';
 import { sharer } from './share.js';
 import { carry, speedPath, startSpeed, stopSpeed } from './speed.js';
 import { SpeedLog } from './speedlog.js';
@@ -297,24 +283,28 @@ function file(req, res, name) {
 
 /* ---------- signing in, only when PASSWORD is set ---------- */
 const tries = new Tries(8, 300000);
+// Slow on purpose and with a salt: whoever gets hold of config.json can't try out passwords quickly
+const slowly = promisify(scrypt);
+let passKey = PASSWORD ? scryptSync(PASSWORD, cfg.salt, 32) : null;
+const stamp = (c) => createHmac('sha256', passKey).update(c).digest('hex');
 const cookie = (req) => ((req.headers.cookie || '').match(/(?:^|;\s*)um_session=([0-9a-f]{64})/) || [])[1];
 const inside = (req) => {
   if (!PASSWORD) return true;
   const c = cookie(req);
   if (!c) return false;
-  const h = sha(c + PASSWORD).toString('hex');
+  const h = stamp(c);
   return cfg.sessions.some((s) => s.h === h && Date.now() - s.at < 180 * 86400000);
 }; // changing the password signs everyone out
-function signIn(req, res, body) {
+async function signIn(req, res, body) {
   const who = caller(req);
   if (tries.blocked(who)) throw new Bad('Too many tries. Wait five minutes', 429);
-  if (!PASSWORD || !same(String(body.password || ''), PASSWORD)) {
-    tries.wrong(who);
+  tries.wrong(who); // counted before the slow part, or many at once would all get through
+  if (!PASSWORD || !timingSafeEqual(await slowly(String(body.password || ''), cfg.salt, 32), passKey)) {
     throw new Bad('That password isn’t right', 403);
   }
   tries.right(who);
   const c = randomBytes(32).toString('hex');
-  cfg.sessions = [{ h: sha(c + PASSWORD).toString('hex'), at: Date.now() }, ...cfg.sessions].slice(0, 30);
+  cfg.sessions = [{ h: stamp(c), at: Date.now() }, ...cfg.sessions].slice(0, 30);
   save();
   const secure = overHttps(req) ? '; Secure' : '';
   send(
@@ -792,8 +782,8 @@ const POST = {
   },
   '/api/logout': (b, req) => {
     const c = cookie(req);
-    if (c) {
-      const h = sha(c + PASSWORD).toString('hex');
+    if (c && passKey) {
+      const h = stamp(c);
       cfg.sessions = cfg.sessions.filter((s) => s.h !== h);
       save();
     }
@@ -807,6 +797,7 @@ async function erase() {
   conf.wipe();
   for (const k of Object.keys(cfg)) delete cfg[k];
   Object.assign(cfg, conf.fresh());
+  if (PASSWORD) passKey = scryptSync(PASSWORD, cfg.salt, 32);
   hist.s.clear();
   speeds.clear();
   checks.r.clear();
@@ -903,7 +894,7 @@ async function answer(req, res) {
     if (get && STATIC.has(p.slice(1))) return file(req, res, p.slice(1));
     // a page on another site can't send this header, so it can't press buttons here
     if (!get && (req.headers['x-um'] !== '1' || fromElsewhere(req))) throw new Bad('Not allowed', 403);
-    if (p === '/api/login' && req.method === 'POST') return signIn(req, res, await json(req));
+    if (p === '/api/login' && req.method === 'POST') return await signIn(req, res, await json(req));
     if (p.startsWith('/api/') && !inside(req)) throw new Bad('Sign in first', 401);
     if (get && /^\/api\/icon\/[0-9a-f]{16}$/.test(p)) return await iconFile(req, res, p.slice(10));
     const routes = get ? GET : req.method === 'POST' ? POST : {};

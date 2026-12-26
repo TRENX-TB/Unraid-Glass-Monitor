@@ -1,5 +1,16 @@
 # Changes
 
+## 1.5.1
+
+**Changed**
+- With a password set, everybody has to sign in once more after this update.
+
+**Security**
+- The password is checked through a slow, salted hash (scrypt). Before, somebody with a copy of `config.json` and a valid cookie could have tried out passwords quickly.
+- Many password guesses sent at the same moment are now all counted.
+- A certificate nobody vouches for is only accepted where its fingerprint is compared.
+- Nested tags in Unraid's notifications are taken out completely.
+
 ## 1.5.0
 
 **New**

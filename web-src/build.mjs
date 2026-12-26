@@ -92,7 +92,11 @@ if (!dev) {
   const names = [...[...new Set(called)].sort(), 'GLens'];
   script = await minify(`${script}\n${names.map((n) => `window.${n} = ${n};`).join('\n')}`, 'js');
   css = await minify(css, 'css');
-  body = body.replace(/<!--[\s\S]*?-->/g, '').replace(/\n\s+/g, '\n');
+  for (let before; before !== body;) {
+    before = body;
+    body = body.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  body = body.replace(/\n\s+/g, '\n');
 }
 const credits =
   '<!-- Glass, tab bar and control sizes after measurements by liquid_prism (BSD-3-Clause), liquid_glass_widgets and liquidum (MIT): THIRD_PARTY.md -->';
@@ -116,7 +120,7 @@ console.log(`${path.relative(process.cwd(), target)}: ${html.length} characters$
 
 /* ---------- fingerprints of its scripts ---------- */
 if (!preview) {
-  const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => m[1]);
   const accents = [...source.matchAll(/setAccent\('\$\{k\}'\)/g)].length ? accentNames(source) : [];
   const handlers = [...source.matchAll(/\bon[a-z]+="([^"]+)"/g)].map((m) => m[1]).filter((h) => !h.includes('${'));
   const all = new Set([...blocks, ...handlers, ...accents.map((k) => `setAccent('${k}')`)]);

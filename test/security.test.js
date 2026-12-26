@@ -11,6 +11,7 @@ import { Docker } from '../server/docker.js';
 import { fromElsewhere, knownHost } from '../server/http.js';
 import { shape, shapeLines, shapeProcs, shapeSystem } from '../server/shape.js';
 import { forbidden, request } from '../server/web.js';
+import { plain } from '../server/util.js';
 import { listen, start, wait } from './helper.js';
 
 test('a broken request can’t end either program', async () => {
@@ -85,7 +86,7 @@ test('only the page’s own scripts run', async (t) => {
   const scripts = /script-src ([^;]*)/.exec(policy)[1];
   assert.doesNotMatch(scripts, /unsafe-inline|unsafe-eval|https?:|\*/);
   const known = (code) => scripts.includes(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
-  for (const [, code] of text.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.ok(known(code), code.slice(0, 60));
+  for (const [, code] of text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) assert.ok(known(code), code.slice(0, 60));
   for (const [, code] of text.matchAll(/\son[a-z]+="([^"$]+)"/g)) assert.ok(known(code), code);
   assert.ok(known("setAccent('blue')"), 'and the ones the kit writes later');
   assert.ok(!known('alert(1)'));
@@ -250,4 +251,28 @@ test('the speed test’s side door is shut while no test runs', async () => {
     const app = await start(program);
     assert.equal((await app.ask('/speed/down?k=x&n=10')).status, 403);
   }
+});
+
+test('the password is kept as a slow, salted hash, and guessing at once doesn’t help', async () => {
+  const app = await start('index.js', { PASSWORD: 'correct horse' });
+  const [cookie] = String((await app.post('/api/login', { password: 'correct horse' })).headers['set-cookie']).split(';');
+  assert.equal((await app.ask('/api/state', { headers: { Cookie: cookie } })).status, 200);
+  await wait(700);
+  const c = JSON.parse(fs.readFileSync(path.join(app.dir, 'config.json'), 'utf8'));
+  assert.match(c.salt, /^[0-9a-f]{32}$/);
+  const quick = createHash('sha256')
+    .update(cookie.split('=')[1] + 'correct horse')
+    .digest('hex');
+  assert.notEqual(c.sessions[0].h, quick);
+  const all = await Promise.all(Array.from({ length: 20 }, () => app.post('/api/login', { password: 'wrong' })));
+  assert.deepEqual([all.filter((r) => r.status === 403).length, all.filter((r) => r.status === 429).length], [8, 12]);
+  // a changed password signs everybody out
+  await app.stop();
+  const other = await start('index.js', { PASSWORD: 'battery staple' }, app.dir);
+  assert.equal((await other.ask('/api/state', { headers: { Cookie: cookie } })).status, 401);
+});
+
+test('text with HTML in it becomes plain text, however it is nested', () => {
+  assert.equal(plain('Disk <b>1</b><br>is &lt;hot&gt;'), 'Disk 1\nis <hot>');
+  assert.equal(plain('<scr<b>ipt>x</scr</b>ipt>'), 'x');
 });

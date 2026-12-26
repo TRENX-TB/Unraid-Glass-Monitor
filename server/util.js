@@ -47,11 +47,23 @@ export function parseIni(text) {
   return out;
 }
 
-// Text that Unraid stored with HTML in it, as plain text
+/** Takes every match out, also those that only appear once another is gone: <<b>i> */
+function strip(s, what) {
+  let before;
+  do {
+    before = s;
+    s = s.replace(what, '');
+  } while (s !== before);
+  return s;
+}
+// Text that Unraid stored with HTML in it, as plain text. The page shows it as text in any case
 export function plain(s) {
-  return String(s || '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+  return strip(
+    String(s || '')
+      .slice(0, 20000)
+      .replace(/<br\s*\/?>/gi, '\n'),
+    /<[^<>]*>/g,
+  )
     .replace(/&#(\d+);/g, (m, n) => {
       const c = Number(n);
       return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : '';
