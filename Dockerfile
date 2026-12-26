@@ -5,7 +5,7 @@
 #
 # "24-trixie-slim" is Node 24 on Debian 13, always with the newest security fixes: that's what --pull is for. Nothing here needs
 # BuildKit, because Unraid's own Docker doesn't come with it.
-FROM node:24-trixie-slim AS base
+FROM node:26-trixie-slim AS base
 
 # ---------- the speed test's server: one C file, one static program ----------
 FROM base AS speed
