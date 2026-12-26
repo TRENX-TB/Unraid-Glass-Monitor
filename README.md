@@ -182,7 +182,7 @@ With Compose: `git pull && docker compose build --pull && docker compose up -d`.
 
 | | Where the version is | How it gets newer |
 |---|---|---|
-| Node.js and Debian | `FROM node:24-trixie-slim` in the [Dockerfile](Dockerfile) | every build with `--pull`; `--no-cache` also refreshes the Debian packages. Dependabot offers the next major version |
+| Node.js and Debian | `FROM node:26-trixie-slim` in the [Dockerfile](Dockerfile) | every build with `--pull`; `--no-cache` also refreshes the Debian packages. Dependabot offers the next major version |
 | esbuild, for building the page | `web-src/package-lock.json` | Dependabot, or `npm --prefix web-src update` |
 | ESLint and Prettier | `package-lock.json` | Dependabot, or `npm update` |
 | GitHub Actions | commits in `.github/workflows` | Dependabot |

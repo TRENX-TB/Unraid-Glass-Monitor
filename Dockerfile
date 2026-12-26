@@ -3,7 +3,7 @@
 #   docker build --pull -t unraid-monitor .                      the app (the last stage)
 #   docker build --pull -t unraid-monitor-data --target data .   the older data container, for those who have it
 #
-# "24-trixie-slim" is Node 24 on Debian 13, always with the newest security fixes: that's what --pull is for. Nothing here needs
+# "26-trixie-slim" is Node 26 on Debian 13, always with the newest security fixes: that's what --pull is for. Nothing here needs
 # BuildKit, because Unraid's own Docker doesn't come with it.
 FROM node:26-trixie-slim AS base
 
