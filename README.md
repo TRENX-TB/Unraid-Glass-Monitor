@@ -125,7 +125,9 @@ docker run -d --name unraid-monitor --restart unless-stopped \
 
 ### Unraid
 
-In Unraid's terminal:
+**From the Apps tab**, once it is listed there: search for *GlassMonitor* and install. Updates then come through the Docker tab.
+
+**Or build it on your server.** In Unraid's terminal:
 
 ```bash
 cd /mnt/user/appdata
@@ -269,7 +271,7 @@ docker compose build --pull
 docker compose up -d
 ```
 
-On Unraid, download again as above, then run `bash Unraid-Glass-Monitor-main/unraid/update.sh` on every server (`… update.sh data` where you have the older data container). The script
+On Unraid, an install from the Apps tab updates on the Docker tab (*Check for Updates*). If you built it yourself, download again as above, then run `bash Unraid-Glass-Monitor-main/unraid/update.sh` on every server (`… update.sh data` where you have the older data container). The script
 
 1. keeps the version you have as `unraid-monitor:before`,
 2. builds the new one on the newest base image,

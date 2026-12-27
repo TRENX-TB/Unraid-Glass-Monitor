@@ -13,7 +13,7 @@
   <Category>Tools: Status:Stable</Category>
   <WebUI/>
   <TemplateURL/>
-  <Icon>http://127.0.0.1:8421/icon.png</Icon>
+  <Icon>https://raw.githubusercontent.com/TRENX-TB/Unraid-Glass-Monitor/main/docs/icon.png</Icon>
   <ExtraParams>--restart=unless-stopped --memory=256m --user=0:0</ExtraParams>
   <PostArgs/>
   <CPUset/>

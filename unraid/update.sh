@@ -15,7 +15,11 @@ case "${1:-app}" in
   *) echo "Usage: bash unraid/update.sh [data]" >&2; exit 2 ;;
 esac
 target=${1:-app}
-template=unraid/my-$name.xml
+case $target in
+  app) template=unraid/my-$name.xml ;;
+  # not an .xml name: Community Applications would offer it to new people
+  data) template=unraid/data-container.template ;;
+esac
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 saved=${TEMPLATES:-/boot/config/plugins/dockerMan/templates-user}
 if [ ! -d "$saved" ]; then
@@ -27,6 +31,14 @@ if [ "$target" = data ] && ! grep -qsE "<Repository>$name(:[^<]*)?</Repository>"
   echo "There is no data container here. Every server uses the same app now: run this without \"data\"," >&2
   echo "and choose Client when its setup asks." >&2
   exit 1
+fi
+
+# installed from the Apps tab, it runs the published image: building one here would change nothing
+published='<Repository>ghcr\.io/trenx-tb/glass-monitor(:[^<]*)?</Repository>'
+if [ "$target" = app ] && grep -qsE "$published" "$saved"/*.xml && ! grep -qsE "<Repository>$name(:[^<]*)?</Repository>" "$saved"/*.xml; then
+  echo "This server has the app from the Apps tab. Update it there: Docker tab, Check for Updates, then update."
+  echo "Nothing was changed."
+  exit 0
 fi
 
 # ---------- the image ----------
@@ -78,7 +90,10 @@ for f in "$saved"/*.xml; do
   fi
 done
 if [ -z "$found" ]; then
-  cp "$template" "$saved/"
+  # the published template, pointed at the image that was just built here
+  sed -e "s#<Name>[^<]*</Name>#<Name>$name</Name>#" -e "s#<Repository>[^<]*</Repository>#<Repository>$name</Repository>#" \
+    -e 's#<Registry>[^<]*</Registry>#<Registry/>#' -e 's#<TemplateURL>[^<]*</TemplateURL>#<TemplateURL/>#' \
+    "$template" > "$saved/my-$name.xml"
   echo "Added the template"
 fi
 

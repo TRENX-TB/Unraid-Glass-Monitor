@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Ready for Unraid's Apps tab: a published image, `ghcr.io/trenx-tb/glass-monitor`, and a template that uses it. Installs you built yourself go on as before.
+- Built on Node 26.
+
 ## 1.5.1
 
 **Changed**
