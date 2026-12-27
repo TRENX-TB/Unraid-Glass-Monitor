@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CommunityApplications>
   <Profile>
-    Hi, I'm TRENX-TB. I make Glass Monitor, a free and open source app that watches one or more Unraid servers from one page.
-    It is a hobby project. Questions and problems are welcome on its GitHub page.
+    Hi, I'm TRENX-TB. I make small, self-hosted apps for things I use. No cloud, no accounts, and easy to use from a phone.
   </Profile>
   <Icon>https://raw.githubusercontent.com/TRENX-TB/Unraid-Glass-Monitor/main/docs/icon.png</Icon>
   <WebPage>https://github.com/TRENX-TB</WebPage>
