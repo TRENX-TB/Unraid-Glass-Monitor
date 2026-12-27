@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>All your Unraid® servers on one page: temperatures, disks, containers, VMs and what needs you.</b><br>
-  Self-hosted in one small Docker container. Made for iPhone and iPad.
+  Self-hosted in one small Docker container.
 </p>
 
 <p align="center">
