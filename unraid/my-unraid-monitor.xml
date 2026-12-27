@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/TRENX-TB/Unraid-Glass-Monitor/issues</Support>
   <Project>https://github.com/TRENX-TB/Unraid-Glass-Monitor</Project>
-  <Overview>Watches one or more Unraid servers: temperatures, Docker, VMs, services, schedules, disks, parity, shares, UPS and your own checks, with alerts to your phone. The same container goes on every server: its setup asks whether it is the main one or a client. Everything from Unraid is mounted read-only. Unraid® is a trademark of Lime Technology, Inc. This app is not affiliated with, endorsed or sponsored by it.</Overview>
+  <Overview>Unraid Monitor with Liquid Glass: Watches one or more Unraid servers: temperatures, Docker, VMs, services, schedules, disks, parity, shares, UPS and your own checks, with alerts to your phone. The same container goes on every server: its setup asks whether it is the main one or a client. Everything from Unraid is mounted read-only. Unraid® is a trademark of Lime Technology, Inc. This app is not affiliated with, endorsed or sponsored by it.</Overview>
   <Category>Tools: Status:Stable</Category>
   <WebUI>http://[IP]:[PORT:8420]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/TRENX-TB/Unraid-Glass-Monitor/main/unraid/my-unraid-monitor.xml</TemplateURL>
