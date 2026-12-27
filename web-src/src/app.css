@@ -50,6 +50,57 @@ html.dark {
 .srv-pill.solo :is(.pill-chev, .native-select) {
   display: none;
 }
+/* a phone: once the title is in the bar, the pill makes room for it and only its dot stays. Tapping it still opens the list.
+   The pill lies outside the grid, so the title is in the middle of the screen from the start and stays still meanwhile */
+@media (max-width: 739px) {
+  .hdr {
+    display: grid;
+    grid-template-columns: minmax(50px, 1fr) auto minmax(max-content, 1fr);
+  }
+  .hdr-left {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  #header-title {
+    grid-column: 2;
+    padding: 0 14px;
+  }
+  #header-ctrls {
+    grid-column: 3;
+    justify-self: end;
+  }
+  #nav-status-pill.srv-pill {
+    min-width: 44px;
+    justify-content: center;
+    transition:
+      padding 0.25s ease,
+      gap 0.25s ease;
+  }
+  #nav-status-pill #status-text {
+    max-width: 190px;
+    transition:
+      max-width 0.25s ease,
+      opacity 0.15s ease;
+  }
+  .pill-chev {
+    transition:
+      width 0.25s ease,
+      opacity 0.15s ease;
+  }
+  .hdr:has(#header-title:not(.is-collapsed)) #nav-status-pill.srv-pill {
+    padding: 0 18px;
+    gap: 0;
+  }
+  .hdr:has(#header-title:not(.is-collapsed)) #status-text {
+    max-width: 0;
+    opacity: 0;
+  }
+  .hdr:has(#header-title:not(.is-collapsed)) .pill-chev {
+    width: 0;
+    opacity: 0;
+  }
+}
 #hdr-alerts {
   position: relative;
 }

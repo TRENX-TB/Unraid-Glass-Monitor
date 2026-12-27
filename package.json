@@ -1,6 +1,6 @@
 {
   "name": "unraid-monitor",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Watches one or more Unraid servers: temperatures, Docker, VMs, services, schedules, disks, alerts",
   "license": "MIT",
   "repository": "github:TRENX-TB/Unraid-Glass-Monitor",

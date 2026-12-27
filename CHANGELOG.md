@@ -1,5 +1,10 @@
 # Changes
 
+## 1.5.3
+
+- On a phone, the server picker at the top shrinks to its coloured dot when you scroll and the title appears. Tapping it still works.
+- The title at the top is in the middle of the screen.
+
 ## 1.5.2
 
 - The theme button at the top is gone. The theme is under Settings → Appearance, and in the setup.
