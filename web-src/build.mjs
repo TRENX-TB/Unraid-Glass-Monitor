@@ -10,7 +10,7 @@
    script        the kit's engine, then src/charts.js, speed.js, extra.js, wizard.js, setup.js, manage.js and app.js
    css           the kit's, then src/app.css and setup.css
 
-   The kit's code is used as it is. scripts.txt holds the fingerprint of every script in the page, for the Content-Security-Policy. */
+   The kit's code is used as it is, but without its haptics: this app has none. scripts.txt holds the fingerprint of every script in the page, for the Content-Security-Policy. */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,9 +80,21 @@ const parts = [
   'manage.js',
   'app.js',
 ];
+// the kit calls haptic() all over. As an empty function those calls fall away when the page is made small
+const tick = [
+  kit.findIndex((l) => l.startsWith('let hapticsOn = ')),
+  find("hapticInput.addEventListener('click', e => e.stopPropagation());"),
+];
+if (tick[0] < engineOpen || tick[1] - tick[0] > 10) throw new Error('The kit’s haptics weren’t found: has the kit changed?');
+const engine = [
+  ...kit.slice(engineOpen + 1, tick[0]),
+  'let hapticsOn = false;',
+  'function haptic() {}',
+  ...kit.slice(tick[1] + 1, marker),
+].join('\n');
 let css = `${lines(styleOpen + 1, styleEnd)}\n${read('src/app.css')}\n${read('src/setup.css')}`;
 let body = read('src/body.html');
-let script = `${lines(engineOpen + 1, marker)}\n${parts.map((f) => read(`src/${f}`).replace(/^export /gm, '') + '\n').join('')}`;
+let script = `${engine}\n${parts.map((f) => read(`src/${f}`).replace(/^export /gm, '') + '\n').join('')}`;
 if (preview) script = script.replace("'PREVIEW'", `'${JSON.parse(read('../package.json')).version}'`);
 const source = body + script;
 

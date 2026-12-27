@@ -551,7 +551,6 @@ function setScope(id, quiet) {
   store('scope', id);
   hist = {};
   if (quiet) return;
-  LG.haptic();
   show();
   loadCharts(true);
   if (LG.tab === LG.screen) {
@@ -1340,7 +1339,6 @@ function container() {
 async function loadLog(user) {
   const k = open_.id,
     el = $i('ct-log');
-  if (user) LG.haptic();
   if (!user) setHTML(el, '<div class="empty">Loading…</div>');
   try {
     const r = await call('GET', `/api/logs?s=${encodeURIComponent(open_.s)}&id=${encodeURIComponent(k)}`);
@@ -1948,16 +1946,11 @@ function setColourTone(v) {
   store('ctone', v === 'light' ? 'light' : 'dark');
   if (currentTheme() === 'colourful') setAppTheme('colourful');
 }
-function cycleTheme() {
-  haptic();
-  setAppTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % 3]);
-}
 function syncThemeUi() {
   const t = currentTheme();
   setSeg($i('seg-theme'), t);
   setSeg($i('seg-ctone'), html.classList.contains('dark') ? 'dark' : 'light');
   $i('colour-tone').classList.toggle('hidden', t !== 'colourful');
-  setIcon($i('hdr-theme-ic'), t === 'light' ? 'sun' : t === 'dark' ? 'moon' : 'palette');
   tint();
   const f = load('colourfrom', 'server');
   setSeg($i('seg-cfrom'), f);
@@ -2079,7 +2072,6 @@ document.addEventListener('click', (e) => {
   if (LG.edit && LG.edit.on && t.closest('#home-grid')) return;
   if ((x = q('[data-mute]'))) {
     e.stopPropagation();
-    LG.haptic();
     const key = x.dataset.mute,
       on = !!x.dataset.on,
       a = S.alerts.find((y) => y.key === key);
@@ -2089,14 +2081,12 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-note]'))) {
-    LG.haptic();
     const k = x.dataset.note,
       on = !!x.dataset.on;
     hideNotes([k], on);
     return;
   }
   if ((x = q('[data-dismiss-all]'))) {
-    LG.haptic();
     const L = inScope();
     if (x.dataset.dismissAll === 'notes')
       hideNotes(
@@ -2114,7 +2104,6 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (q('[data-notes-open]')) {
-    LG.haptic();
     noteOpen = !noteOpen;
     activity();
     return;
@@ -2130,13 +2119,11 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-sp]'))) {
-    LG.haptic();
     spOpen = spOpen === x.dataset.sp ? '' : x.dataset.sp;
     speedScreen();
     return;
   }
   if ((x = q('[data-tone]'))) {
-    LG.haptic();
     const s = srv(open_.id),
       t = +x.dataset.tone;
     s.tone = t;
@@ -2170,12 +2157,10 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-go]'))) {
-    LG.haptic();
     go(x.dataset.go, x.dataset.filter);
     return;
   }
   if ((x = q('[data-goto]'))) {
-    LG.haptic();
     LG.switchTab(x.dataset.goto);
     return;
   }
@@ -2184,19 +2169,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-ap-filter]'))) {
-    LG.haptic();
     apFilter = x.dataset.apFilter;
     apps();
     return;
   }
   if ((x = q('[data-updates]'))) {
-    LG.haptic();
     LG.toast('Asking the registries…', 'info');
     say(post('/api/updates', { server: x.dataset.updates }), 'Checked for updates');
     return;
   }
   if ((x = q('[data-watch]'))) {
-    LG.haptic();
     const sw = x.querySelector('.switch'),
       on = !isOn(sw),
       k = `${open_.s}/${x.dataset.watch}/${x.dataset.name}`;
@@ -2211,7 +2193,6 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-rule]'))) {
-    LG.haptic();
     const on = !isOn(x.querySelector('.switch'));
     S.rules[x.dataset.rule] = on;
     rules();
@@ -2219,7 +2200,6 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((x = q('[data-chan-test]'))) {
-    LG.haptic();
     say(post('/api/send/test', { to: x.closest('[data-chan]').dataset.chan }), 'Test sent');
     return;
   }
@@ -2233,7 +2213,6 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (q('#log-clear')) {
-    LG.haptic();
     S.log = [];
     activity();
     say(post('/api/log/clear'));
@@ -2257,7 +2236,6 @@ function act(b) {
     o = k === 'vm' ? findV(open_.s, open_.id) : findC(open_.s, open_.id);
   if (!s || !o) return;
   const run = async () => {
-    LG.haptic();
     $$('[data-do]').forEach((y) => y.classList.add('is-disabled'));
     LG.toast(
       {
@@ -2292,7 +2270,6 @@ function act(b) {
 /* ------------------------------ forms and controls ------------------------------ */
 $i('srv-sel').addEventListener('change', (e) => setScope(e.target.value));
 $i('hdr-alerts').addEventListener('click', () => {
-  LG.haptic();
   go('alerts');
 });
 initSeg($i('ov-metric'), metric, (v) => {
@@ -2350,7 +2327,6 @@ initSeg($i('sy-seg'), sySeg, (v) => {
 });
 $i('sp-go').addEventListener('click', spStart);
 $i('sp-srv-sel').addEventListener('change', (e) => {
-  LG.haptic();
   spServer = e.target.value;
   store('spserver', spServer);
   spLast = null;
@@ -2360,7 +2336,6 @@ $i('sp-srv-sel').addEventListener('change', (e) => {
 });
 $i('sp-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  LG.haptic();
   document.activeElement?.blur();
   if (await say(post('/api/speed/name', { dev: DEV, name: val('sp-name') }), 'Saved')) spLoad();
 });
@@ -2372,7 +2347,6 @@ $i('sp-clear').addEventListener('click', (e) =>
 $i('sv-sys').addEventListener('click', (e) => openScreen('system', { s: open_.id, id: '' }, e.currentTarget));
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-ps-sort]')) {
-    LG.haptic();
     psSort = e.target.value;
     store('pssort', psSort);
     systemScreen();
@@ -2392,7 +2366,6 @@ initSeg($i('as-seg'), 'peer', (v) => {
 const pickRange = (sel, label, on) => {
   const f = () => setText(label, sel.options[sel.selectedIndex].text);
   sel.addEventListener('change', () => {
-    LG.haptic();
     f();
     on(sel.value);
   });
@@ -2412,14 +2385,12 @@ pickRange($i('dk-range'), $i('dk-range-t'), (v) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-ap-sort]')) {
-    LG.haptic();
     apSort = e.target.value;
     store('apsort', apSort);
     apps();
   }
 });
 $i('sn-ended').addEventListener('click', () => {
-  LG.haptic();
   const on = S.send.ended === false;
   S.send.ended = on;
   sending();
@@ -2440,7 +2411,6 @@ $i('ct-log-new').addEventListener('click', () => loadLog(true));
 const val = (id) => $i(id).value.trim();
 $i('ck-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  LG.haptic();
   if (await say(post('/api/checks/add', { name: val('ck-name'), target: val('ck-target') }), 'Added')) {
     $i('ck-name').value = $i('ck-target').value = '';
     document.activeElement?.blur();
@@ -2453,7 +2423,6 @@ $i('ck-remove').addEventListener('click', (e) =>
 );
 $i('sv-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  LG.haptic();
   document.activeElement?.blur();
   if (await say(post('/api/servers/rename', { id: open_.id, name: val('sv-name') }), 'Saved'))
     setTimeout(() => {
@@ -2465,7 +2434,6 @@ $i('sv-form').addEventListener('submit', async (e) => {
     }, 600);
 });
 const move = (by) => {
-  LG.haptic();
   const i = S.servers.findIndex((s) => s.id === open_.id),
     j = i + by;
   if (S.servers[j]) {
@@ -2483,7 +2451,6 @@ $i('sv-remove').addEventListener('click', (e) =>
 );
 $i('as-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  LG.haptic();
   document.activeElement?.blur();
   const b = $i('as-go');
   b.classList.add('is-disabled');
@@ -2518,7 +2485,6 @@ LG.on('show', (scr) => {
     );
 });
 $i('se-code').addEventListener('click', async () => {
-  LG.haptic();
   try {
     if (!myCode) myCode = (await call('GET', '/api/code')).code;
     if (await copyText(myCode)) LG.toast('Code copied', 'ok');
@@ -2533,7 +2499,6 @@ $i('se-code').addEventListener('click', async () => {
 $$('[data-chan]').forEach((f) =>
   f.addEventListener('submit', (e) => {
     e.preventDefault();
-    LG.haptic();
     document.activeElement?.blur();
     const k = f.dataset.chan,
       b = {
@@ -2552,7 +2517,6 @@ $$('[data-chan]').forEach((f) =>
   }),
 );
 $i('se-logout').addEventListener('click', async () => {
-  LG.haptic();
   await say(post('/api/logout'));
   showLogin(true);
 });
@@ -2563,7 +2527,6 @@ function showLogin(on) {
 }
 $i('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  LG.haptic();
   try {
     const r = await fetch('/api/login', {
         method: 'POST',

@@ -194,7 +194,6 @@ function wireChart(el) {
   };
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') {
-      haptic();
       move(e);
     }
   });

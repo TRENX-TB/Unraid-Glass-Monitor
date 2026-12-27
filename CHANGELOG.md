@@ -1,7 +1,9 @@
 # Changes
 
-## Unreleased
+## 1.5.2
 
+- The theme button at the top is gone. The theme is under Settings → Appearance, and in the setup.
+- Haptics are gone, with their switch.
 - Ready for Unraid's Apps tab: a published image, `ghcr.io/trenx-tb/glass-monitor`, and a template that uses it. Installs you built yourself go on as before.
 - Built on Node 26.
 

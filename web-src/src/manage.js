@@ -47,7 +47,6 @@ async function openUpdate() {
 
 const tapped = (id, event, fn) =>
   $i(id).addEventListener(event, (e) => {
-    LG.haptic();
     Promise.resolve(fn(e, $i(id))).catch((x) => {
       if (x.status !== 401) fail(x);
     });
@@ -84,7 +83,6 @@ const setDemo = async (on) => {
 };
 tapped('dm-row', 'click', () => setDemo(!S.demo));
 document.querySelector('[data-demo-off]').addEventListener('click', () => {
-  LG.haptic();
   setDemo(false).catch(fail);
 });
 
@@ -163,6 +161,5 @@ function clientPage() {
     );
 }
 $i('cl-code').addEventListener('click', async () => {
-  LG.haptic();
   if (clientCode && (await copyText(clientCode))) LG.toast('Code copied', 'ok');
 });

@@ -124,14 +124,12 @@ function createWizard({ screen, title, data, blank = {}, steps, finish }) {
           (row.nextElementSibling && row.nextElementSibling.matches('.wiz-error') ? row.nextElementSibling : null));
     if (err) err.remove();
     if (e.target.tagName === 'SELECT') {
-      LG.haptic();
       mirror(e.target);
       if ('redraw' in e.target.dataset) draw();
     }
   });
   root.addEventListener('change', async (e) => {
     if (!e.target.dataset.file || !e.target.files[0]) return;
-    LG.haptic();
     e.target.disabled = true;
     try {
       await steps(data)[at].actions[e.target.dataset.file](e.target.files[0]);
@@ -151,7 +149,6 @@ function createWizard({ screen, title, data, blank = {}, steps, finish }) {
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-next], [data-flip], [data-add], [data-remove], [data-run]');
     if (!b || b.disabled || busy) return;
-    LG.haptic();
     if ('next' in b.dataset) next();
     else if (b.dataset.flip) {
       set(b.dataset.flip, !get(b.dataset.flip));
@@ -190,7 +187,6 @@ function createWizard({ screen, title, data, blank = {}, steps, finish }) {
     'click',
     (e) => {
       e.stopImmediatePropagation();
-      LG.haptic();
       if (!busy) history.back();
     },
     true,
@@ -205,10 +201,7 @@ function createWizard({ screen, title, data, blank = {}, steps, finish }) {
   );
 
   html.classList.add('in-setup');
-  const felt = hapticsOn;
-  hapticsOn = false; // nobody has touched anything yet, and the browser complains about a tick without a tap
   LG.push(screen, title);
-  hapticsOn = felt;
   history.replaceState({ wizard: 0 }, '');
   draw();
 }

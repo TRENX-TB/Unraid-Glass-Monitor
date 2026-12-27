@@ -510,7 +510,6 @@ async function spStart() {
   }
   const s = spNow();
   if (!s) return;
-  LG.haptic();
   spLast = null;
   spLive = { phase: 'start', so: {} };
   const bloat = spMode === 'bloat';
@@ -593,7 +592,6 @@ async function spStart() {
     };
     spLast = { ...e, trace: r.trace, steps: r.steps };
     spLive = null;
-    LG.haptic();
     speedScreen();
     spChart();
     turnDial();
